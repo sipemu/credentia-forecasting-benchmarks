@@ -1,0 +1,18 @@
+# Data and everything derived from it: regenerate with scripts/ from the FETS
+# release (Zenodo 10.5281/zenodo.19418721, v2 21295408). Some series are
+# licensed non-commercial only, so no series values are kept here.
+data/
+export/
+prepared/
+forecasts/
+upstream/
+upstream_results_main.parquet
+report/*.csv
+report/index_doc.json
+results/scores_partial_*.parquet
+# Build output and environments
+fets-credentia/target/
+.venv/
+.venv-chronos/
+__pycache__/
+MEMORY.md

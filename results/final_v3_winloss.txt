@@ -1,0 +1,45 @@
+shape: (28, 13)
+┌─────────┬─────────────────────────────┬────────────────────────────────────────────────┬─────────┬───┬──────────┬────────────────────┬───────┬───────────┐
+│ verdict ┆ data_class                  ┆ series                                         ┆ windows ┆ … ┆ c2_nCRPS ┆ best_model         ┆ best  ┆ beats_all │
+│ ---     ┆ ---                         ┆ ---                                            ┆ ---     ┆   ┆ ---      ┆ ---                ┆ ---   ┆ ---       │
+│ str     ┆ str                         ┆ str                                            ┆ u32     ┆   ┆ f64      ┆ str                ┆ f64   ┆ bool      │
+╞═════════╪═════════════════════════════╪════════════════════════════════════════════════╪═════════╪═══╪══════════╪════════════════════╪═══════╪═══════════╡
+│ WIN     ┆ Load                        ┆ Industrial_VEA_2_Agg_Profiles_2_random_loads   ┆ 315     ┆ … ┆ 0.42     ┆ tabpfn/covariate   ┆ 0.235 ┆ true      │
+│ par     ┆ Mobility Data               ┆ UK_Residential_Charging_Station_Total_Power_5… ┆ 315     ┆ … ┆ 0.484    ┆ chronos2/covariate ┆ 1.22  ┆ true      │
+│ par     ┆ Heat Data                   ┆ HEAPO_Household_Zurich_Area_Heatpump_818882    ┆ 315     ┆ … ┆ 0.537    ┆ chronos2/training  ┆ 0.841 ┆ false     │
+│ par     ┆ Residential Load            ┆ Household_Lower_Saxony_NO_PV_SFH10_P_TOT       ┆ 315     ┆ … ┆ 0.509    ┆ chronos2/covariate ┆ 0.735 ┆ true      │
+│ par     ┆ Non-Dispatchable Generation ┆ DE_Power_Wind_Onshore                          ┆ 315     ┆ … ┆ 0.253    ┆ tirex2/covariate   ┆ 0.26  ┆ false     │
+│ par     ┆ Mobility Data               ┆ Mobilitaet_Public_Charging_Station_Total_Powe… ┆ 315     ┆ … ┆ 0.469    ┆ chronos2/covariate ┆ 0.759 ┆ false     │
+│ lose    ┆ Residential Load            ┆ Household_Lower_Saxony_NO_PV_SFH31_P_TOT       ┆ 315     ┆ … ┆ 0.545    ┆ chronos2/covariate ┆ 0.858 ┆ false     │
+│ lose    ┆ Dispatchable Generation     ┆ ENTSO_E_Germany_Fossil_Hard_Coal               ┆ 315     ┆ … ┆ 0.396    ┆ chronos2/covariate ┆ 0.439 ┆ false     │
+│ lose    ┆ Non-Dispatchable Generation ┆ DK_Power_Solar                                 ┆ 315     ┆ … ┆ 0.496    ┆ chronos2/training  ┆ 0.555 ┆ false     │
+│ lose    ┆ Dispatchable Generation     ┆ ENTSO_E_Germany_Fossil_Gas                     ┆ 315     ┆ … ┆ 0.36     ┆ chronos2/covariate ┆ 0.278 ┆ false     │
+│ lose    ┆ Heat Data                   ┆ HEAPO_Household_Zurich_Area_Heatpump_971151    ┆ 315     ┆ … ┆ 0.497    ┆ chronos2/training  ┆ 0.78  ┆ false     │
+│ lose    ┆ Grid Data                   ┆ Netze_BW_LV_Feeder_160_Active_Power            ┆ 315     ┆ … ┆ 0.495    ┆ chronos2/covariate ┆ 0.196 ┆ false     │
+│ lose    ┆ Grid Data                   ┆ Netze_BW_LV_Feeder_33_Active_Power             ┆ 315     ┆ … ┆ 0.455    ┆ chronos2/covariate ┆ 0.496 ┆ false     │
+│ lose    ┆ Grid Data                   ┆ Netze_BW_LV_Feeder_37_Active_Power             ┆ 315     ┆ … ┆ 0.476    ┆ chronos2/covariate ┆ 0.123 ┆ false     │
+│ lose    ┆ Mobility Data               ┆ UrbanEV_China_Charging_Station_Aggregated_Pro… ┆ 315     ┆ … ┆ 0.588    ┆ tabpfn/covariate   ┆ 0.32  ┆ false     │
+│ lose    ┆ Grid Data                   ┆ Netze_BW_LV_Feeder_63_Active_Power             ┆ 315     ┆ … ┆ 0.541    ┆ chronos2/training  ┆ 0.617 ┆ false     │
+│ lose    ┆ Non-Dispatchable Generation ┆ Energy_Forecasting_Competition_Wind_PV_total_… ┆ 315     ┆ … ┆ 0.257    ┆ chronos2/covariate ┆ 0.269 ┆ false     │
+│ lose    ┆ Grid Data                   ┆ Netze_BW_LV_Feeder_97_Active_Power             ┆ 315     ┆ … ┆ 0.486    ┆ chronos2/training  ┆ 0.483 ┆ false     │
+│ lose    ┆ Grid Data                   ┆ Netze_BW_LV_Feeder_132_Active_Power            ┆ 315     ┆ … ┆ 0.478    ┆ chronos2/training  ┆ 0.303 ┆ false     │
+│ lose    ┆ Non-Dispatchable Generation ┆ DE_Power_Solar                                 ┆ 315     ┆ … ┆ 0.426    ┆ tirex2/covariate   ┆ 0.241 ┆ false     │
+│ lose    ┆ Non-Dispatchable Generation ┆ Energy_Forecasting_Competition_Windpark_Wind_… ┆ 315     ┆ … ┆ 0.22     ┆ chronos2/covariate ┆ 0.278 ┆ false     │
+│ lose    ┆ Residential Load            ┆ Household_Lower_Saxony_WITH_PV_SFH15_P_TOT     ┆ 315     ┆ … ┆ 0.518    ┆ chronos2/covariate ┆ 0.788 ┆ false     │
+│ lose    ┆ Non-Dispatchable Generation ┆ DE_Power_Wind_Offshore                         ┆ 315     ┆ … ┆ 0.372    ┆ tirex2/covariate   ┆ 0.46  ┆ false     │
+│ lose    ┆ Non-Dispatchable Generation ┆ Energy_Forecasting_Competition_PV_Cluster_Sol… ┆ 315     ┆ … ┆ 0.36     ┆ timesfm/covariate  ┆ 0.644 ┆ false     │
+│ lose    ┆ Non-Dispatchable Generation ┆ FR_Power_Solar                                 ┆ 315     ┆ … ┆ 0.492    ┆ tirex2/covariate   ┆ 0.24  ┆ false     │
+│ lose    ┆ Non-Dispatchable Generation ┆ PV_Hong_Kong_generation_kwh_UG_Hall4           ┆ 315     ┆ … ┆ 0.163    ┆ chronos2/covariate ┆ 0.198 ┆ false     │
+│ lose    ┆ Load                        ┆ FR_Power_Load                                  ┆ 315     ┆ … ┆ 0.332    ┆ chronos2/covariate ┆ 0.027 ┆ false     │
+│ lose    ┆ Load                        ┆ DE_Power_Load_DE                               ┆ 315     ┆ … ┆ 0.222    ┆ chronos2/covariate ┆ 0.027 ┆ false     │
+└─────────┴─────────────────────────────┴────────────────────────────────────────────────┴─────────┴───┴──────────┴────────────────────┴───────┴───────────┘
+shape: (3, 2)
+┌─────────┬─────┐
+│ verdict ┆ len │
+│ ---     ┆ --- │
+│ str     ┆ u32 │
+╞═════════╪═════╡
+│ par     ┆ 5   │
+│ WIN     ┆ 1   │
+│ lose    ┆ 22  │
+└─────────┴─────┘

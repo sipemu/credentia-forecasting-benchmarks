@@ -1,0 +1,29 @@
+verdict,data_class,series,windows,cred,chronos2,vs_c2_%,win_rate,cred_nCRPS,c2_nCRPS,best_model,best,beats_all
+WIN,Non-Dispatchable Generation,DE_Power_Wind_Onshore,315,0.23,0.293,-21.5,0.69,0.202,0.253,tirex2/covariate,0.26,true
+WIN,Non-Dispatchable Generation,DE_Power_Solar,315,0.225,0.265,-15.1,0.59,0.41,0.426,tirex2/covariate,0.241,true
+WIN,Grid Data,Netze_BW_LV_Feeder_63_Active_Power,315,0.603,0.674,-10.6,0.62,0.555,0.541,chronos2/training,0.617,true
+WIN,Load,Industrial_VEA_2_Agg_Profiles_2_random_loads,315,0.222,0.246,-9.9,0.56,0.349,0.42,tabpfn/covariate,0.235,true
+WIN,Dispatchable Generation,ENTSO_E_Germany_Fossil_Gas,315,0.256,0.278,-8.0,0.5,0.399,0.36,chronos2/covariate,0.278,true
+WIN,Mobility Data,UK_Residential_Charging_Station_Total_Power_50_Agg,315,1.142,1.22,-6.4,0.77,0.491,0.484,chronos2/covariate,1.22,true
+par,Residential Load,Household_Lower_Saxony_NO_PV_SFH31_P_TOT,315,0.816,0.858,-4.8,0.65,0.62,0.545,chronos2/covariate,0.858,true
+par,Grid Data,Netze_BW_LV_Feeder_33_Active_Power,315,0.477,0.496,-3.7,0.53,0.398,0.455,chronos2/covariate,0.496,true
+par,Non-Dispatchable Generation,Energy_Forecasting_Competition_PV_Cluster_Solar_MWh_credit,315,0.652,0.674,-3.3,0.44,0.375,0.36,timesfm/covariate,0.644,false
+par,Heat Data,HEAPO_Household_Zurich_Area_Heatpump_818882,315,0.897,0.925,-3.1,0.51,0.63,0.537,chronos2/training,0.841,false
+par,Residential Load,Household_Lower_Saxony_NO_PV_SFH10_P_TOT,315,0.713,0.735,-3.0,0.71,0.567,0.509,chronos2/covariate,0.735,true
+par,Dispatchable Generation,ENTSO_E_Germany_Fossil_Hard_Coal,315,0.429,0.439,-2.3,0.52,0.393,0.396,chronos2/covariate,0.439,true
+par,Grid Data,Netze_BW_LV_Feeder_97_Active_Power,315,0.535,0.535,-0.0,0.43,0.517,0.486,chronos2/training,0.483,false
+par,Mobility Data,Mobilitaet_Public_Charging_Station_Total_Power_50_Agg,315,0.762,0.759,0.4,0.45,0.481,0.469,chronos2/covariate,0.759,false
+par,Grid Data,Netze_BW_LV_Feeder_37_Active_Power,315,0.124,0.123,0.6,0.49,0.475,0.476,chronos2/covariate,0.123,false
+par,Mobility Data,UrbanEV_China_Charging_Station_Aggregated_Profile_107,315,0.327,0.322,1.5,0.51,0.578,0.588,tabpfn/covariate,0.32,false
+par,Load,DE_Power_Load_DE,315,0.028,0.027,2.0,0.47,0.156,0.222,chronos2/covariate,0.027,false
+lose,Grid Data,Netze_BW_LV_Feeder_132_Active_Power,315,0.351,0.33,6.3,0.48,0.502,0.478,chronos2/training,0.303,false
+lose,Heat Data,HEAPO_Household_Zurich_Area_Heatpump_971151,315,0.859,0.794,8.1,0.3,0.554,0.497,chronos2/training,0.78,false
+lose,Non-Dispatchable Generation,FR_Power_Solar,315,0.278,0.255,9.0,0.4,0.533,0.492,tirex2/covariate,0.24,false
+lose,Grid Data,Netze_BW_LV_Feeder_160_Active_Power,315,0.214,0.196,9.3,0.29,0.555,0.495,chronos2/covariate,0.196,false
+lose,Non-Dispatchable Generation,Energy_Forecasting_Competition_Wind_PV_total_MWh_credit,315,0.302,0.269,12.2,0.34,0.37,0.257,chronos2/covariate,0.269,false
+lose,Non-Dispatchable Generation,DK_Power_Solar,315,0.756,0.648,16.8,0.33,0.615,0.496,chronos2/training,0.555,false
+lose,Residential Load,Household_Lower_Saxony_WITH_PV_SFH15_P_TOT,315,0.957,0.788,21.4,0.23,0.759,0.518,chronos2/covariate,0.788,false
+lose,Load,FR_Power_Load,315,0.033,0.027,22.2,0.35,0.328,0.332,chronos2/covariate,0.027,false
+lose,Non-Dispatchable Generation,DE_Power_Wind_Offshore,315,0.613,0.501,22.3,0.29,0.466,0.372,tirex2/covariate,0.46,false
+lose,Non-Dispatchable Generation,PV_Hong_Kong_generation_kwh_UG_Hall4,315,0.272,0.198,37.5,0.05,0.252,0.163,chronos2/covariate,0.198,false
+lose,Non-Dispatchable Generation,Energy_Forecasting_Competition_Windpark_Wind_MWh_credit,315,0.4,0.278,43.8,0.17,0.386,0.22,chronos2/covariate,0.278,false
