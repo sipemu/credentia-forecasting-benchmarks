@@ -123,3 +123,23 @@ No data or forecasts are in this repo (size, and the non-commercial licences of 
    `results/scores_final_v7.parquet` holds the per-window scores of the run reported here.
 5. Optional: `scripts/chronos2_reproduce.py` reruns Chronos-2 through the FETS code for
    chosen windows (its NRMSE matched the published one within 1% in 83 of 84 windows).
+
+## Running v7 with the credentia CLI only
+
+`scripts/cli_run.py` runs the same model through the `credentia` command line (0.16.2 or
+later) instead of the Rust harness, with Parquet in and out:
+`credentia fit` / `credentia predict` for BART (`yt ~ 1 + bart(..)`), and `credentia run` with
+the state-space models in `cli/*.cred` (level, AR(1) and Fourier components from
+`cli/statespace.cred`) for learning the variances and for the forecasts. The Python driver
+only cuts the windows, applies the transforms, makes the per-series validation choices and
+writes the quantiles. On DE solar (36 development windows) it reproduces the harness to
+floating-point precision (NRMSE and nCRPS differ by at most 2e-14) in about half the time.
+The one remaining step outside credentia is the one-step innovations for the time-of-day
+spread scaling (credentia issue #1106).
+
+```
+CREDENTIA=/path/to/credentia .venv/bin/python scripts/cli_run.py --series DE_Power_Solar \
+    --shifts 8100,7400,6700,6000 --ctx 672,2000,8000 --h 96,192,288 \
+    --out forecasts/cli_v7_solar_dev.parquet --jobs 8
+.venv/bin/python scripts/cli_compare.py forecasts/cli_v7_solar_dev.parquet forecasts/dev9_R_retrain.csv
+```

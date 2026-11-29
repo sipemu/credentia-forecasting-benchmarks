@@ -1,0 +1,51 @@
+// v7 state space (residual of BART on the standardized target z):
+// level + AR(1) + daily Fourier + weekly Fourier, the precisions learned by
+// variational message passing under Gamma priors (fets-credentia
+// learn_variances). Every prior's rate is 2 * a typical variance (two
+// pseudo-observations each); the initial state has the prior N(0, I).
+import "statespace.cred";
+
+param phi = 0.98;
+param spd = 96;
+param harmonics = 10;
+param week = 672;
+
+data y[n];
+tau_obs ~ Gamma(shape = 2.0, rate = 0.1);
+tau_level ~ Gamma(shape = 2.0, rate = 2.0e-6);
+tau_ar ~ Gamma(shape = 2.0, rate = 2.0e-2);
+tau_daily ~ Gamma(shape = 2.0, rate = 2.0e-5);
+tau_weekly ~ Gamma(shape = 2.0, rate = 2.0e-6);
+
+mu0 ~ Normal(mean = 0.0, variance = 1.0);
+a0 ~ MvNormal(mean = zeros(1), covariance = diagonal(ones(1)));
+d0 ~ MvNormal(mean = zeros(2 * harmonics), covariance = diagonal(ones(2 * harmonics)));
+w0 ~ MvNormal(mean = zeros(8), covariance = diagonal(ones(8)));
+random mu[n];
+random a[n];
+random d[n];
+random w[n];
+mu[0] ~ level(prev = mu0, tau = tau_level);
+a[0] ~ ar(prev = a0, coefficients = [phi], tau = tau_ar);
+d[0] ~ fourier(prev = d0, period = spd, harmonics = harmonics, tau = tau_daily);
+w[0] ~ fourier(prev = w0, period = week, harmonics = 4, tau = tau_weekly);
+for t in 1..n {
+    mu[t] ~ level(prev = mu[t - 1], tau = tau_level);
+    a[t] ~ ar(prev = a[t - 1], coefficients = [phi], tau = tau_ar);
+    d[t] ~ fourier(prev = d[t - 1], period = spd, harmonics = harmonics, tau = tau_daily);
+    w[t] ~ fourier(prev = w[t - 1], period = week, harmonics = 4, tau = tau_weekly);
+}
+for t in 0..n {
+    y[t] ~ Normal(mean = mu[t] + dot(one_hot(0, 1), a[t]) + dot(fourier_vector(spd, harmonics), d[t])
+                         + dot(fourier_vector(week, 4), w[t]), precision = tau_obs);
+}
+@constraints {
+    q(mu, a, d, w, tau_obs, tau_level, tau_ar, tau_daily, tau_weekly) = q(mu, a, d, w) q(tau_obs) q(tau_level) q(tau_ar) q(tau_daily) q(tau_weekly);
+}
+@initialization {
+    q(tau_obs) = Gamma(shape = 2.0, rate = 0.1);
+    q(tau_level) = Gamma(shape = 2.0, rate = 2.0e-6);
+    q(tau_ar) = Gamma(shape = 2.0, rate = 2.0e-2);
+    q(tau_daily) = Gamma(shape = 2.0, rate = 2.0e-5);
+    q(tau_weekly) = Gamma(shape = 2.0, rate = 2.0e-6);
+}

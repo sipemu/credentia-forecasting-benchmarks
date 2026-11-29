@@ -1,0 +1,41 @@
+// v7 state space (residual of BART on the standardized target z) at known
+// precisions, 1 / the variances learned by v7_learn*.cred, run on the Kalman
+// smoother; missing rows of y (the horizon) are forecast (fets-credentia
+// fit_window). The initial state has the prior N(0, I).
+import "statespace.cred";
+
+param phi = 0.98;
+param spd = 96;
+param harmonics = 10;
+param week = 672;
+
+param tau_obs = 20.0;
+param tau_level = 1.0e6;
+param tau_ar = 100.0;
+param tau_daily = 1.0e5;
+param tau_weekly = 1.0e6;
+
+data y[n];
+
+mu0 ~ Normal(mean = 0.0, variance = 1.0);
+a0 ~ MvNormal(mean = zeros(1), covariance = diagonal(ones(1)));
+d0 ~ MvNormal(mean = zeros(2 * harmonics), covariance = diagonal(ones(2 * harmonics)));
+w0 ~ MvNormal(mean = zeros(8), covariance = diagonal(ones(8)));
+random mu[n];
+random a[n];
+random d[n];
+random w[n];
+mu[0] ~ level(prev = mu0, tau = tau_level);
+a[0] ~ ar(prev = a0, coefficients = [phi], tau = tau_ar);
+d[0] ~ fourier(prev = d0, period = spd, harmonics = harmonics, tau = tau_daily);
+w[0] ~ fourier(prev = w0, period = week, harmonics = 4, tau = tau_weekly);
+for t in 1..n {
+    mu[t] ~ level(prev = mu[t - 1], tau = tau_level);
+    a[t] ~ ar(prev = a[t - 1], coefficients = [phi], tau = tau_ar);
+    d[t] ~ fourier(prev = d[t - 1], period = spd, harmonics = harmonics, tau = tau_daily);
+    w[t] ~ fourier(prev = w[t - 1], period = week, harmonics = 4, tau = tau_weekly);
+}
+for t in 0..n {
+    y[t] ~ Normal(mean = mu[t] + dot(one_hot(0, 1), a[t]) + dot(fourier_vector(spd, harmonics), d[t])
+                         + dot(fourier_vector(week, 4), w[t]), precision = tau_obs);
+}

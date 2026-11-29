@@ -16,3 +16,7 @@ fets-credentia/target/
 .venv-chronos/
 __pycache__/
 MEMORY.md
+# credentia CLI built from sipemu/credentia main (scripts/cli_run.py)
+cli/bin/
+cli/credentia-src/
+cli/work*/
