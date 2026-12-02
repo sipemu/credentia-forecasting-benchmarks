@@ -1,25 +1,22 @@
 #!/usr/bin/env python
-"""Frozen model v7 run only through the `credentia` command-line tool.
+"""The frozen model run only through the `credentia` command-line tool.
 
-The same model as `scripts/final_run_v7.sh` (fets-credentia/src/main.rs with
-FETS_MODEL=ar FETS_TRANSFORMS=none,log FETS_BART=1 FETS_CALIBRATE=1
-FETS_PHI=0.9,0.95,0.98,0.995 FETS_HETERO=select FETS_WXINTERP=1
-FETS_TRAINMODE=1 FETS_RETRAIN=1), with every model fit done by the CLI:
+Every model fit is done by the CLI:
 
   BART          credentia fit "yt ~ 1 + bart(minute, weekday, holiday, w0.., trees = 100)"
                     --data train.parquet --gibbs 100 --warmup 100 --chains 1 --save state.json
                 credentia predict --state state.json --data rows.parquet
                     --draws 100 --seed 1 --expected --out draws.parquet
-  variances     credentia run cli/v7_learn[_weekly].cred --data z.parquet --iterations 150
+  variances     credentia run cli/learn[_weekly].cred --data z.parquet --iterations 150
                     --tolerance 1e-4 --format json  (closed-form VMP of the Gamma
                     precisions; `converged` and `iterations` from its JSON)
-  forecast      credentia run cli/v7_known[_weekly].cred --data z.parquet --param tau_..=..
+  forecast      credentia run cli/forecast[_weekly].cred --data z.parquet --param tau_..=..
                     --predictions pred.parquet  (Kalman smoother; the NULL rows are the
                     horizon, their predictions the forecast mean and variance)
 
-The driver (this file) does the data handling that main.rs does around the
-library: windows, standardization and transforms, BART draws to z units,
-the per-(series, ctx) validation choice of transform, phi, hetero and kappa
+The driver (this file) does only the data handling around the CLI:
+windows, standardization and transforms, BART draws to z units, the
+per-(series, ctx) validation choice of transform, phi, hetero and kappa
 by pinball loss, quantiles and clipping.
 
 The forecast mean and variance of the horizon are the CLI's (`run
@@ -43,8 +40,8 @@ credentia-cli from sipemu/credentia main, 9740cd24 or later).
 Usage:
   .venv/bin/python scripts/cli_run.py --series DE_Power_Solar \
       --shifts 8100,7400,6700,6000 --ctx 672,2000,8000 --h 96,192,288 \
-      --out forecasts/cli_v7_solar_dev.parquet [--jobs 8] [--work cli/work]
-Output: .parquet or .csv by extension, the schema of forecasts/final_v7.csv.
+      --out forecasts/credentia_solar_dev.parquet [--jobs 8] [--work cli/work]
+Output: .parquet or .csv by extension, the forecast schema `scripts/score.py` reads.
 """
 from __future__ import annotations
 
@@ -83,7 +80,7 @@ KAPPAS = [i / 10 for i in range(5, 16)]
 
 
 def ssum(x: np.ndarray) -> float:
-    """Sequential sum (Rust's iter().sum()), not numpy's pairwise sum."""
+    """Sequential sum, not numpy's pairwise sum."""
     return float(np.cumsum(x)[-1]) if len(x) else 0.0
 
 
@@ -138,7 +135,7 @@ class Series:
 
     @staticmethod
     def _derive(header, rows):
-        """Own wind columns ws_*: square and cube capped at 15 m/s appended (main.rs derive)."""
+        """Own wind columns ws_*: square and cube capped at 15 m/s appended."""
         extra = []
         for j, name in enumerate(header):
             if name.startswith("ws_"):
@@ -198,7 +195,7 @@ class Bart:
     def __init__(self, s: Series, cutoff: int, work: Path, tag: str):
         start = max(cutoff - TRAIN_ROWS, 0, s.wxstart)
         if cutoff < start + 2000:
-            raise RuntimeError(f"{s.id}: too little history to train BART at {cutoff} (v7's window BART is not ported)")
+            raise RuntimeError(f"{s.id}: too little history to train BART at {cutoff}")
         y = s.y[start:cutoff]
         self.mean, sd = mean_sd(y)
         self.sd = max(sd, 1e-9)
@@ -249,7 +246,7 @@ class Bart:
 
 
 def model_file(kind: str, weekly: bool) -> Path:
-    return CLI_DIR / f"v7_{kind}{'_weekly' if weekly else ''}.cred"
+    return CLI_DIR / f"{kind}{'_weekly' if weekly else ''}.cred"
 
 
 def write_y(path: Path, z: np.ndarray, h: int):
@@ -260,7 +257,7 @@ def write_y(path: Path, z: np.ndarray, h: int):
 
 def learn_cli(z: np.ndarray, spd: int, weekly: bool, path: Path) -> tuple[dict, int, bool | None]:
     """VMP of the Gamma precisions (at most 150 iterations, tolerance 1e-4 on
-    the free energy, as main.rs) -> variances 1/E[tau], iterations, converged."""
+    the free energy) -> variances 1/E[tau], iterations, converged."""
     out = path.with_suffix(".post.json")
     if not out.exists():
         write_y(path, z, 0)
@@ -288,7 +285,7 @@ def kalman_cli(z: np.ndarray, h: int, spd: int, weekly: bool, phi: float, var: d
             params.append(f"week={7 * spd}")
         params += [f"tau_{k}={1.0 / v!r}" for k, v in var.items()]
         # The posteriors on stdout are not needed: only the predictions file.
-        _run_devnull([CREDENTIA, "run", str(model_file("known", weekly)), "--data", str(path), "--format", "csv",
+        _run_devnull([CREDENTIA, "run", str(model_file("forecast", weekly)), "--data", str(path), "--format", "csv",
                       "--predictions", str(pred), *sum((["--param", p] for p in params), [])])
         path.unlink(missing_ok=True)
     d = pl.read_parquet(pred)
@@ -381,7 +378,7 @@ def hetero_mult(s: Series, start: int, ctx: int, h: int, z: np.ndarray, pm: np.n
     sl = slot(start + ts)
     ss2 = np.zeros(spd)
     cnt = np.zeros(spd)
-    for k_, ee in zip(sl, e):  # sequential, as main.rs
+    for k_, ee in zip(sl, e):  # sequential sums
         ss2[k_] += ee * ee
         cnt[k_] += 1.0
     raw = np.where(cnt > 0, ss2 / np.where(cnt > 0, cnt, 1), 1.0)
@@ -603,6 +600,8 @@ def main():
             df, ch = run_series(s, ctxs, hs, shifts, Path(a.work) / sid, pool, log)
             frames.append(df)
             choices[sid] = ch
+            if not a.keep_work:  # BART draws of a full run would not fit on disk otherwise
+                shutil.rmtree(Path(a.work) / sid, ignore_errors=True)
     out = pl.concat(frames).sort(["series", "context_length", "horizon", "shift", "step"])
     if a.out.endswith(".parquet"):
         out.write_parquet(a.out)

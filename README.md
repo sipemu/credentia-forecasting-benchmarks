@@ -12,14 +12,15 @@ Zenodo 21295408 (CC-BY-4.0; six series CC BY-NC or BY-NC-SA).
 On 28 public series and 8,820 forecast windows identical to the published ones, credentia
 is second of 10 models behind Chronos-2 by mean rank, and on the 17 series with weather
 second of 17, ahead of TiRex-2, TabPFN-TS, fine-tuned Chronos-2, tuned XGBoost and random
-forest. It runs on a CPU, without pretraining.
+forest. It runs on a CPU, without pretraining, entirely through the `credentia` command line
+(0.16.2).
 
 **All 28 series** (8,820 windows; the 10 models with results on every series):
 
 | # | Model | Type | Median NRMSE | Median nCRPS | Mean rank |
 |---|---|---|---|---|---|
 | 1 | Chronos-2 | zero-shot foundation model, with covariates | 0.410 | 0.449 | 4.24 |
-| 2 | **credentia v7** | Bayesian state space + BART, CPU, rolling retraining | 0.425 | 0.483 | 4.72 |
+| 2 | **credentia** | Bayesian state space + BART, CPU, rolling retraining | 0.425 | 0.483 | 4.72 |
 | 3 | Chronos-2 (univariate) | zero-shot foundation model, target only | 0.542 | 0.501 | 5.25 |
 | 4 | FlowState (univariate) | zero-shot foundation model, target only | 0.549 | 0.513 | 5.27 |
 | 5 | TabPFN-TS | zero-shot foundation model, with covariates | 0.421 | 0.475 | 5.62 |
@@ -34,7 +35,7 @@ forest. It runs on a CPU, without pretraining.
 | # | Model | Type | Median NRMSE | Median nCRPS | Mean rank |
 |---|---|---|---|---|---|
 | 1 | Chronos-2 | zero-shot foundation model, with covariates | 0.340 | 0.455 | 6.35 |
-| 2 | **credentia v7** | Bayesian state space + BART, CPU, rolling retraining | 0.344 | 0.477 | 7.07 |
+| 2 | **credentia** | Bayesian state space + BART, CPU, rolling retraining | 0.344 | 0.477 | 7.07 |
 | 3 | TiRex-2 | zero-shot foundation model, with covariates | 0.342 | 0.472 | 7.16 |
 | 4 | Chronos-2 (univariate) | zero-shot foundation model, target only | 0.437 | 0.503 | 7.65 |
 | 5 | FlowState (univariate) | zero-shot foundation model, target only | 0.447 | 0.513 | 7.67 |
@@ -57,10 +58,11 @@ forecast. Medians over windows; the mean rank is the average place by NRMSE per 
 (1 = best) among the models of the table. Published scores of the other models:
 `upstream/results/*.csv` of the FETS code, covariate models with ECMWF weather ("nwp").
 
-Speed on one CPU core (DE load, horizon 192): credentia 0.09 / 0.27 / 1.19 s per window
-for contexts 672 / 2,000 / 8,000; Chronos-2 on the same CPU 16.8 / 55.1 / 180.1 s (one
-thread) and 15.8 / 19.8 / 71.1 s (20 threads); FETS reports about 0.16 s on a GPU. The
-whole benchmark with all training took 39 minutes on 8 cores.
+Speed on one CPU core (DE load, horizon 192, measured with the credentia library):
+0.09 / 0.27 / 1.19 s per window for contexts 672 / 2,000 / 8,000; Chronos-2 on the same CPU
+16.8 / 55.1 / 180.1 s (one thread) and 15.8 / 19.8 / 71.1 s (20 threads); FETS reports about
+0.16 s on a GPU. The whole benchmark through the command line, with all BART training, took
+88 minutes with 16 CLI calls in parallel on a 20-core CPU.
 
 ## The model
 
@@ -117,29 +119,28 @@ No data or forecasts are in this repo (size, and the non-commercial licences of 
    FETS releases into `data/published/` (with `Weather_OpenMeteo/` from v2).
 2. Python with polars, numpy, pyyaml: `scripts/prepare.py`, `scripts/match.py`,
    `scripts/export.py`, `scripts/prepare_weather.py`, `scripts/locations.py`.
-3. `fets-credentia/` needs the credentia crate at the path in its `Cargo.toml` (not public):
-   `cargo build --release`, then `scripts/final_run_v7.sh` (about 40 minutes on 8 cores).
-4. `scripts/score.py` and `scripts/winloss.py` score it with the FETS metrics;
-   `results/scores_final_v7.parquet` holds the per-window scores of the run reported here.
+3. The `credentia` binary (0.16.2 or later) at `cli/bin/credentia` or in env `CREDENTIA`,
+   then `scripts/run_benchmark.sh` (about 90 minutes with `JOBS=16`).
+4. It scores the run with the FETS metrics (`scripts/score.py`, `scripts/winloss.py`) and
+   ranks it against every published model (`scripts/rank_tables.py`, the tables above);
+   `results/scores_credentia.parquet` holds the per-window scores of the run reported here.
 5. Optional: `scripts/chronos2_reproduce.py` reruns Chronos-2 through the FETS code for
    chosen windows (its NRMSE matched the published one within 1% in 83 of 84 windows).
 
-## Running v7 with the credentia CLI only
+## How the command line runs the model
 
-`scripts/cli_run.py` runs the same model through the `credentia` command line (0.16.2 or
-later) instead of the Rust harness, with Parquet in and out:
+`scripts/cli_run.py` drives the `credentia` command line, with Parquet in and out:
 `credentia fit` / `credentia predict` for BART (`yt ~ 1 + bart(..)`), and `credentia run` with
 the state-space models in `cli/*.cred` (level, AR(1) and Fourier components from
-`cli/statespace.cred`) for learning the variances and for the forecasts. The Python driver
-only cuts the windows, applies the transforms, makes the per-series validation choices and
-writes the quantiles. On DE solar (36 development windows) it reproduces the harness to
-floating-point precision (NRMSE and nCRPS differ by at most 2e-14) in about half the time.
-The one remaining step outside credentia is the one-step innovations for the time-of-day
-spread scaling (credentia issue #1106).
+`cli/statespace.cred`): `cli/learn*.cred` learns the variances, `cli/forecast*.cred` forecasts
+at them. The Python driver only cuts the windows, applies the transforms, makes the
+per-series validation choices and writes the quantiles. The one remaining step outside
+credentia is the one-step innovations for the time-of-day spread scaling (credentia issue
+#1106).
 
-```
-CREDENTIA=/path/to/credentia .venv/bin/python scripts/cli_run.py --series DE_Power_Solar \
-    --shifts 8100,7400,6700,6000 --ctx 672,2000,8000 --h 96,192,288 \
-    --out forecasts/cli_v7_solar_dev.parquet --jobs 8
-.venv/bin/python scripts/cli_compare.py forecasts/cli_v7_solar_dev.parquet forecasts/dev9_R_retrain.csv
-```
+The model was developed and frozen on the development split with a Rust harness on the
+credentia library (in this repo's git history). The command line gives the same forecasts:
+identical validation choices on every series, and identical scores except in 7 series at
+context 672, where the variance learning of `credentia run` stops after fewer iterations;
+there NRMSE differs by at most 0.005 per window, and no median or rank in the tables
+changes at the reported precision.
