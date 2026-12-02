@@ -22,7 +22,7 @@ lose,Non-Dispatchable Generation,FR_Power_Solar,315,0.278,0.255,9.0,0.4,0.533,0.
 lose,Grid Data,Netze_BW_LV_Feeder_160_Active_Power,315,0.214,0.196,9.3,0.29,0.555,0.495,chronos2/covariate,0.196,false
 lose,Non-Dispatchable Generation,Energy_Forecasting_Competition_Wind_PV_total_MWh_credit,315,0.302,0.269,12.2,0.34,0.37,0.257,chronos2/covariate,0.269,false
 lose,Non-Dispatchable Generation,DK_Power_Solar,315,0.756,0.648,16.8,0.33,0.615,0.496,chronos2/training,0.555,false
-lose,Residential Load,Household_Lower_Saxony_WITH_PV_SFH15_P_TOT,315,0.957,0.788,21.4,0.23,0.759,0.518,chronos2/covariate,0.788,false
+lose,Residential Load,Household_Lower_Saxony_WITH_PV_SFH15_P_TOT,315,0.956,0.788,21.3,0.23,0.759,0.518,chronos2/covariate,0.788,false
 lose,Load,FR_Power_Load,315,0.033,0.027,22.2,0.35,0.328,0.332,chronos2/covariate,0.027,false
 lose,Non-Dispatchable Generation,DE_Power_Wind_Offshore,315,0.613,0.501,22.3,0.29,0.466,0.372,tirex2/covariate,0.46,false
 lose,Non-Dispatchable Generation,PV_Hong_Kong_generation_kwh_UG_Hall4,315,0.272,0.198,37.5,0.05,0.252,0.163,chronos2/covariate,0.198,false

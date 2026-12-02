@@ -11,7 +11,6 @@ report/*.csv
 report/index_doc.json
 results/scores_partial_*.parquet
 # Build output and environments
-fets-credentia/target/
 .venv/
 .venv-chronos/
 __pycache__/
@@ -20,3 +19,4 @@ MEMORY.md
 cli/bin/
 cli/credentia-src/
 cli/work*/
+fets-credentia/target/

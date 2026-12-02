@@ -1,4 +1,4 @@
-"""Write the tail of each prepared series as a plain CSV for the Rust harness.
+"""Write the tail of each prepared series as a plain CSV for the forecasting driver.
 
 The last rows cover every FETS window (shift <= 5500, context <= 8000,
 horizon <= 288). Columns: y, minute of day, weekday (0 = Monday), holiday.

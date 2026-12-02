@@ -1,4 +1,4 @@
-"""Weather covariates for the Rust harness, exactly as upstream builds them.
+"""Weather covariates for the forecasting driver, exactly as upstream builds them.
 
 For every series with GPS points (and not `nwp_excluded`), upstream's
 `gps_weather.apply_gps_weather` gives per GPS point the Open-Meteo weather:

@@ -1,15 +1,15 @@
 model,windows,median_NRMSE,median_nCRPS,group
 chronos2/covariate,8820,0.410091562236166,0.4485238591381142,all matched series (models covering every series)
 tabpfn/covariate,8820,0.42090394868509096,0.4746700888807655,all matched series (models covering every series)
-credentia,8820,0.4245278836346845,0.48260183700161446,all matched series (models covering every series)
+credentia,8820,0.42454220790105723,0.4826018370016144,all matched series (models covering every series)
 timesfm/covariate,8820,0.503951322919194,0.5750863319530628,all matched series (models covering every series)
 chronos2/covariate,3465,0.5702689963911477,0.4396196630761804,calendar-only series (upstream had no weather either)
 tabpfn/covariate,3465,0.5800872102576226,0.4516609572409651,calendar-only series (upstream had no weather either)
-credentia,3465,0.613423242226097,0.48991189361516085,calendar-only series (upstream had no weather either)
+credentia,3465,0.613423242226097,0.48991189361516096,calendar-only series (upstream had no weather either)
 timesfm/covariate,3465,0.653000727114371,0.513843409305521,calendar-only series (upstream had no weather either)
 chronos2/covariate,5355,0.3398051685216424,0.4548293685100139,series where upstream models also had NWP weather
 tirex2/covariate,5355,0.3423669736214862,0.4724532362635029,series where upstream models also had NWP weather
-credentia,5355,0.3436089732355038,0.47683764083580904,series where upstream models also had NWP weather
+credentia,5355,0.3436089732355002,0.4768713383725342,series where upstream models also had NWP weather
 tabpfn/covariate,5355,0.3620562004592964,0.4950821798654337,series where upstream models also had NWP weather
 chronos2/training,5355,0.4025710523128509,0.5279099345207214,series where upstream models also had NWP weather
 timesfm/covariate,5355,0.4393810642000219,0.6333520746853702,series where upstream models also had NWP weather
