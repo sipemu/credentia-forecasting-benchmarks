@@ -7,13 +7,19 @@ other model is run here.
 
 | Benchmark | What | credentia | Position | For comparison |
 |---|---|---|---|---|
-| [FETS](fets/README.md) | 28 public energy series, 8,820 windows, ECMWF weather | NRMSE 0.425, nCRPS 0.483 (medians) | **2 of 10** (all series), **2 of 17** (series with weather) | Chronos-2 1st |
+| [FETS](fets/README.md)* | 28 public energy series, 8,820 windows, ECMWF weather | NRMSE 0.425, nCRPS 0.483 (medians) | **2 of 10** (all series), **2 of 17** (series with weather) | Chronos-2 1st |
 | [GIFT-Eval](gift-eval/README.md) | 97 configurations, 23 datasets, 371,330 windows | MASE 0.835, CRPS 0.593 (relative to the seasonal naive) | **145 of 178** | Chronos-2 88th (0.698 / 0.485), AutoARIMA 167th |
 | [fev-bench](fev-bench/README.md) | 100 tasks, 30 with known covariates | SQL skill score 30.4% | **47 of 59** (win rate); 42 of 59 on the covariate tasks | Chronos-2 24th (47.3%), Stat. Ensemble 48th |
 
+\* FETS was not built and evaluated the same way as the other two: its test windows were
+used seven times during development, and its costs were not recorded (see
+[FETS was built differently](#fets-was-built-differently)). Its result is not
+comparable with the single-shot results of GIFT-Eval and fev-bench.
+
 ## One model
 
-The same model on all three (`common/bartss.py`; `fets/` has the original version):
+The model was first built for FETS (`fets/`); GIFT-Eval and fev-bench use the same
+structure, adapted (`common/bartss.py`):
 
 1. **BART** on calendar features (time of day, weekday, day of year) and, where the task
    has them, known covariates (weather on FETS; weather, load forecasts, prices,
@@ -64,6 +70,25 @@ The forecast calls run 8 to 16 at a time, one thread each (`common/credentia_cli
    `SalesforceAIResearch/gift-eval/results` (commit 40124b1); fev-bench: 58 models of
    `autogluon/fev/benchmarks/fev_bench/results` (commit 926e5a1). No other model was run.
 
+### FETS was built differently
+
+FETS came first, before this protocol and before the ledger:
+
+- **Developed with a Rust harness on the credentia library**, not the command line: 11
+  development rounds on a split whose horizons end before the evaluation block, then
+  ported to the CLI and rerun (`fets/README.md`; the CLI reproduces the harness).
+- **The evaluation windows were used seven times.** Each of seven versions (v1 to v7) was
+  frozen on the development split and then run on the evaluation windows; v7 is the one
+  reported. The later versions were designed knowing the earlier versions' evaluation
+  results, so the choice of v7 is informed by the test windows and its result is
+  optimistic compared with a single shot.
+- **No cost accounting:** neither the CPU time of the development and evaluation runs nor
+  the LLM tokens were recorded.
+- What carried over to GIFT-Eval and fev-bench: the model's structure (BART + level,
+  AR(1), Fourier state space) and the per-series choices (transform, width factor). These
+  came from FETS' development, including its seven evaluations; on GIFT-Eval and
+  fev-bench they were re-decided on validation windows only.
+
 ## Costs
 
 Everything spent from the request to the final tables, measured as it happened
@@ -99,7 +124,8 @@ interleaved session, so they are not split; until this README):
 
 Almost all input is the conversation re-read from the prompt cache on each call; the
 work that took tokens was writing the drivers and checks, reading results and fixing
-the runs. The FETS model's own development predates this ledger (`fets/README.md`).
+the runs. FETS is not included: its development and evaluation runs predate this ledger
+and were not measured.
 
 ## Where credentia has an advantage, and where not
 
