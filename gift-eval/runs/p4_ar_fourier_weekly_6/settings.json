@@ -1,0 +1,18 @@
+{
+ "split": "validation",
+ "name": "p4_ar_fourier_weekly_6",
+ "configs": "electricity/15T/long,electricity/H/long,electricity/H/short,solar/H/short,loop_seattle/H/short,m4_hourly/H/short",
+ "sample": 30,
+ "models": "none",
+ "method": "stacking",
+ "max_origins": 1,
+ "max_context": 2000,
+ "period_cap": null,
+ "cred": "ar_fourier_weekly",
+ "harmonics": 6,
+ "phi": 0.95,
+ "extra": "",
+ "jobs": 16,
+ "keep": false,
+ "credentia": "credentia 0.16.2 (9740cd24e1e3)"
+}

@@ -1,0 +1,487 @@
+{
+ "m4_yearly/A/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 1.0
+ },
+ "m4_quarterly/Q/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.8
+ },
+ "m4_monthly/M/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 1.2
+ },
+ "m4_weekly/W/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.7
+ },
+ "m4_daily/D/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 1.0
+ },
+ "m4_hourly/H/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 1.0
+ },
+ "electricity/15T/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "electricity/15T/medium": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.8
+ },
+ "electricity/15T/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "electricity/H/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.8
+ },
+ "electricity/H/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.6
+ },
+ "electricity/H/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "electricity/D/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 1.0
+ },
+ "electricity/W/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.6
+ },
+ "solar/10T/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.8
+ },
+ "solar/10T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.6
+ },
+ "solar/10T/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "solar/H/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 1.0
+ },
+ "solar/H/medium": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "solar/H/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "solar/D/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "solar/W/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "hospital/M/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "covid_deaths/D/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 1.2
+ },
+ "us_births/D/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.9
+ },
+ "us_births/M/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "us_births/W/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.7
+ },
+ "saugeen/D/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.8
+ },
+ "saugeen/M/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.6
+ },
+ "saugeen/W/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.9
+ },
+ "temperature_rain/D/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.8
+ },
+ "kdd_cup_2018/H/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "kdd_cup_2018/H/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.7
+ },
+ "kdd_cup_2018/H/long": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.6
+ },
+ "kdd_cup_2018/D/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "car_parts/M/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "restaurant/D/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.9
+ },
+ "hierarchical_sales/D/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 1.0
+ },
+ "hierarchical_sales/W/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.9
+ },
+ "loop_seattle/5T/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "loop_seattle/5T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "loop_seattle/5T/long": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.9
+ },
+ "loop_seattle/H/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "loop_seattle/H/medium": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "loop_seattle/H/long": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "loop_seattle/D/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "sz_taxi/15T/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "sz_taxi/15T/medium": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "sz_taxi/15T/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "sz_taxi/H/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "m_dense/H/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "m_dense/H/medium": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.6
+ },
+ "m_dense/H/long": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.7
+ },
+ "m_dense/D/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "ett1/15T/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.8
+ },
+ "ett1/15T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "ett1/15T/long": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.6
+ },
+ "ett1/H/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.8
+ },
+ "ett1/H/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.8
+ },
+ "ett1/H/long": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.8
+ },
+ "ett1/D/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.7
+ },
+ "ett1/W/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.7
+ },
+ "ett2/15T/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.2
+ },
+ "ett2/15T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "ett2/15T/long": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "ett2/H/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.8
+ },
+ "ett2/H/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "ett2/H/long": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "ett2/D/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.6
+ },
+ "ett2/W/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "jena_weather/10T/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "jena_weather/10T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "jena_weather/10T/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "jena_weather/H/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "jena_weather/H/medium": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "jena_weather/H/long": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "jena_weather/D/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.9
+ },
+ "bitbrains_fast_storage/5T/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "bitbrains_fast_storage/5T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.7
+ },
+ "bitbrains_fast_storage/5T/long": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.7
+ },
+ "bitbrains_fast_storage/H/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "bitbrains_rnd/5T/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 1.2
+ },
+ "bitbrains_rnd/5T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.6
+ },
+ "bitbrains_rnd/5T/long": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "bitbrains_rnd/H/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.6
+ },
+ "bizitobs_application/10S/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.7
+ },
+ "bizitobs_application/10S/medium": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "bizitobs_application/10S/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.7
+ },
+ "bizitobs_service/10S/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.7
+ },
+ "bizitobs_service/10S/medium": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "bizitobs_service/10S/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "bizitobs_l2c/5T/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.9
+ },
+ "bizitobs_l2c/5T/medium": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 1.0
+ },
+ "bizitobs_l2c/5T/long": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "bizitobs_l2c/H/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "bizitobs_l2c/H/medium": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 1.2
+ },
+ "bizitobs_l2c/H/long": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 1.1
+ }
+}

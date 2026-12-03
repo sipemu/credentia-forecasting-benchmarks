@@ -1,0 +1,142 @@
+{
+ "electricity/15T/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.4
+ },
+ "solar/10T/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "solar/H/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "solar/W/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.4
+ },
+ "hospital/M/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "kdd_cup_2018/D/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "car_parts/M/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "loop_seattle/5T/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "loop_seattle/5T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "loop_seattle/H/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "loop_seattle/H/medium": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "loop_seattle/H/long": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.4
+ },
+ "sz_taxi/15T/medium": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "sz_taxi/15T/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.5
+ },
+ "m_dense/H/short": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "m_dense/D/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.4
+ },
+ "ett1/15T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "ett2/W/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "jena_weather/10T/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.4
+ },
+ "jena_weather/10T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.3
+ },
+ "jena_weather/10T/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.4
+ },
+ "jena_weather/H/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.3
+ },
+ "jena_weather/H/medium": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.3
+ },
+ "jena_weather/H/long": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 0.2
+ },
+ "bitbrains_fast_storage/5T/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.5
+ },
+ "bitbrains_rnd/5T/medium": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.6
+ },
+ "bitbrains_rnd/H/short": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 1.6
+ },
+ "bizitobs_l2c/5T/long": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.5
+ }
+}

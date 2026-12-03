@@ -1,4 +1,4 @@
-# credentia on the FETS energy forecasting benchmark
+# FETS: energy forecasting
 
 credentia (Bayesian inference in Rust by data-zoo; proprietary, not in this repo) on the
 public part of the FETS benchmark: Obermeier et al., *FETS Benchmark: Foundation Models
@@ -113,13 +113,13 @@ time-of-day scaling of the spread, and a width factor for the intervals.
 
 ## Reproducing
 
-No data or forecasts are in this repo (size, and the non-commercial licences of some series).
+Paths are relative to `fets/`; the Python environment is `../.venv`. No data or forecasts are in this repo (size, and the non-commercial licences of some series).
 
 1. `git clone https://github.com/smAIL-WS/Energy_Benchmark_TSFM_pub upstream`; download both
    FETS releases into `data/published/` (with `Weather_OpenMeteo/` from v2).
-2. Python with polars, numpy, pyyaml: `scripts/prepare.py`, `scripts/match.py`,
+2. Python with polars, numpy, pyyaml (`../.venv`): `scripts/prepare.py`, `scripts/match.py`,
    `scripts/export.py`, `scripts/prepare_weather.py`, `scripts/locations.py`.
-3. The `credentia` binary (0.16.2 or later) at `cli/bin/credentia` or in env `CREDENTIA`,
+3. The `credentia` binary (0.16.2 or later) at `../bin/credentia` or in env `CREDENTIA`,
    then `scripts/run_benchmark.sh` (about 90 minutes with `JOBS=16`).
 4. It scores the run with the FETS metrics (`scripts/score.py`, `scripts/winloss.py`) and
    ranks it against every published model (`scripts/rank_tables.py`, the tables above);

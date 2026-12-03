@@ -1,0 +1,26 @@
+start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
+2026-12-02T20:09:00Z,gift-eval,1,"baseline: --models auto, aborted after 3 configs (report runs single-threaded); CPU estimated from wall time",validation,140,140,0,-15
+2026-12-02T20:11:47Z,gift-eval,1,"baseline: --models auto, stacking, 1 origin, context 2000 (restart, 16 processes)",validation,767.8,5877.3,127.7,1
+2026-12-02T20:33:17Z,gift-eval,2,"level + Fourier (6 harmonics) .cred only, stacking, 1 origin, context 2000",validation,3.9,4.2,0.9,1
+2026-12-02T20:35:00Z,gift-eval,2,"level + Fourier .cred only (harmonics min(6,(p-1)/2); level at p<3), stacking, 1 origin, context 2000",validation,35.7,168.3,6.8,1
+2026-12-02T20:52:00Z,gift-eval,3,"probe on 5 configs: level_fourier vs ar_fourier vs both (not wrapped; CPU estimated as 16 x credentia wall + 3 min data loading)",validation,300,1000,0,0
+2026-12-02T20:38:32Z,gift-eval,4,probe sub-daily: ar_fourier 6 harmonics ,validation,1.6,1.7,1.0,2
+2026-12-02T20:38:33Z,gift-eval,4,probe sub-daily: ar_fourier 12 harmonics ,validation,1.1,1.3,0.9,2
+2026-12-02T20:38:34Z,gift-eval,4,probe sub-daily: ar_fourier_weekly 6 harmonics ,validation,1.1,1.3,0.9,2
+2026-12-02T20:38:38Z,gift-eval,4,probe (failed start),validation,2.9,4.5,1.1,0
+2026-12-02T20:38:46Z,gift-eval,4,probe (failed start),validation,3.4,5.9,1.1,0
+2026-12-02T20:38:57Z,gift-eval,4,probe sub-daily: ar_fourier harmonics 6,validation,41.6,466.8,4.8,0
+2026-12-02T20:39:38Z,gift-eval,4,probe sub-daily: ar_fourier harmonics 12,validation,220.5,2376.4,6.6,0
+2026-12-02T20:54:26Z,gift-eval,5,"BART+state space smoke test (2 configs, 8 windows)",validation,44.4,93.1,1.7,0
+2026-12-02T20:43:18Z,gift-eval,4,"probe sub-daily: ar_fourier_weekly harmonics 6 (stopped after 1 config: worse and 60x slower; wrapper killed with it, CPU estimated as 16 x wall)",validation,739,11824,0,-15
+2026-12-02T20:56:40Z,fev-bench,1,FETS model smoke test (2 tasks),validation,136.4,355.3,4.2,0
+2026-12-02T20:55:43Z,gift-eval,6,FETS model: BART (calendar) + ar_fourier residual state space; choices bart/transform/kappa per config; 30 windows,validation,2424.5,21611.0,189.9,0
+2026-12-02T21:36:47Z,gift-eval,7,10S configs rerun: period from gluonts seasonality (360) instead of 1,validation,654.7,1867.2,8.0,0
+2026-12-02T21:36:17Z,fev-bench,2,FETS model: BART (calendar + known covariates) + ar_fourier residual state space; choices bart/transform/kappa per task; 3 validation windows,validation,1157.4,10970.7,206.7,1
+2026-12-02T21:55:42Z,fev-bench,2,resume after covariate-name fix (spaces in names),validation,519.5,5373.9,44.1,1
+2026-12-02T22:07:09Z,fev-bench,2,resume: fewer validation windows where history is short,validation,3985.7,30259.7,1030.1,-9
+2026-12-02T23:14:56Z,fev-bench,2,"resume after OOM: at most 250 series per report call, BART files deleted per fit",validation,2.8,4.3,0.4,1
+2026-12-02T23:15:27Z,fev-bench,2,"resume after OOM: at most 250 series per report call, BART files deleted per fit",validation,15992.5,181000.2,3769.2,1
+2026-12-03T06:47:05Z,fev-bench,2,resume: last 3 tasks (BART skipped without features),validation,28.8,145.0,7.2,0
+2026-12-03T06:48:17Z,fev-bench,3,kappa grid 0.2-2.0 and WQL fallback: 37 tasks at the grid edge or without SQL,validation,4275.3,40044.0,287.5,0
+2026-12-03T07:59:33Z,gift-eval,8,kappa grid 0.2-2.0: 28 configurations at the grid edge,validation,852.4,7300.6,64.1,0

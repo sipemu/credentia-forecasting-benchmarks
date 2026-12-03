@@ -1,22 +1,23 @@
-# Data and everything derived from it: regenerate with scripts/ from the FETS
-# release (Zenodo 10.5281/zenodo.19418721, v2 21295408). Some series are
-# licensed non-commercial only, so no series values are kept here.
-data/
-export/
-prepared/
-forecasts/
-upstream/
-upstream_results_main.parquet
-report/*.csv
-report/index_doc.json
-results/scores_partial_*.parquet
-# Build output and environments
-.venv/
-.venv-chronos/
+# Shared: the credentia CLI binary (bin/credentia, a release of sipemu/credentia),
+# Python environments, caches
+bin/
+.venv*/
 __pycache__/
 MEMORY.md
-# credentia CLI built from sipemu/credentia main (scripts/cli_run.py)
-cli/bin/
-cli/credentia-src/
-cli/work*/
-fets-credentia/target/
+# Data and forecasts are never committed (size, and the licences of some series)
+*/data/
+*/forecasts/
+*/work*/
+# FETS: regenerate with fets/scripts/ from the FETS release (Zenodo 10.5281/zenodo.19418721,
+# v2 21295408); some series are licensed non-commercial only.
+fets/export/
+fets/prepared/
+fets/upstream/
+fets/upstream_results_main.parquet
+fets/report/
+fets/results/scores_partial_*.parquet
+fets/cli/credentia-src/
+fets/cli/work*/
+fets/fets-credentia/
+# Run logs (progress, warnings); the results are in */runs/
+*/*.log

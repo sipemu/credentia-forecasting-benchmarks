@@ -1,0 +1,27 @@
+// level_ar.cred: ar_fourier.cred without the seasonality, for periods below 3:
+// the local level and a stationary AR(1) deviation. `phi` is set per run by
+// common/credentia_cli.py.
+import "statespace.cred";
+
+param phi = 0.95;
+param scale_level = 0.0;
+param scale_sd = 1.0;
+
+slot tau_level = 1.0;
+slot tau_ar = 1.0;
+
+data y[n];
+mu0 ~ Normal(mean = scale_level, variance = 4.0 * scale_sd * scale_sd);
+a0 ~ MvNormal(mean = zeros(1), covariance = diagonal(ones(1)) * (scale_sd * scale_sd));
+random mu[n];
+random a[n];
+mu[0] ~ level(prev = mu0, tau = tau_level);
+a[0] ~ ar(prev = a0, coefficients = [phi], tau = tau_ar);
+for t in 1..n {
+    mu[t] ~ level(prev = mu[t - 1], tau = tau_level);
+    a[t] ~ ar(prev = a[t - 1], coefficients = [phi], tau = tau_ar);
+}
+for t in 0..n {
+    y[t] ~ Normal(mean = mu[t] + dot(one_hot(0, 1), a[t]),
+                  variance = 1.0);
+}

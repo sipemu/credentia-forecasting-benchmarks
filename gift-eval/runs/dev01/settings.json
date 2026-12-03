@@ -1,0 +1,14 @@
+{
+ "split": "validation",
+ "name": "dev01",
+ "configs": "all",
+ "sample": 100,
+ "models": "auto",
+ "method": "stacking",
+ "max_origins": 1,
+ "max_context": 2000,
+ "period_cap": null,
+ "extra": "",
+ "jobs": 16,
+ "keep": false
+}
