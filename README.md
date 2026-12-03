@@ -33,34 +33,123 @@ classical statistical baselines (AutoARIMA, AutoETS, AutoTheta, their ensemble; 
 GIFT-Eval one statistical submission, FLAIR, is four places ahead), behind the
 pretrained foundation models.
 
-## Fair evaluation
+## Experiment setting
 
-- Windows, metrics and aggregation are the benchmarks' own code (FETS' metrics, gift-eval's
-  `Dataset` and gluonts, fev's `Task` and leaderboard code); each was checked by
-  reproducing the published seasonal naive.
-- No development on test windows: every design choice was made on validation windows
-  that end before the first test window, then frozen (GIFT-Eval and fev-bench: commit
-  1db6b8b, `*/runs/validation_choices.json`); the test windows were forecast once.
-- The test runs had interruptions (data and memory issues, not model changes); they are
-  documented with their fixes in `ledger/iterations.md`.
+**Hardware and software.** One laptop: Intel Core i9-13900H (14 cores, 20 threads),
+62 GB RAM, Linux 6.18 (Manjaro); no GPU. credentia 0.16.2 (9740cd24) as a prebuilt binary,
+used only through its command line (`credentia fit`, `predict`, `run`, `forecast report`);
+Python 3.11 only for data handling and scoring: gift-eval with gluonts 0.15.1, fev 0.10.0.
+The forecast calls run 8 to 16 at a time, one thread each (`common/credentia_cli.py`).
 
-## Cost of finding the models (GIFT-Eval and fev-bench)
+**Protocol** (GIFT-Eval and fev-bench; FETS in `fets/README.md`):
 
-Everything spent from the request to the final tables (`ledger/`):
+1. **The benchmarks' own windows, metrics and aggregation.** gift-eval's `Dataset` with
+   gluonts' `evaluate_forecasts` (MASE, CRPS), fev's `Task.evaluation_summary` (SQL,
+   MASE) and the fev repo's leaderboard code; checked by reproducing the published
+   seasonal naive (`gift-eval/scripts/gift.py`, `fev-bench/scripts/check.py`).
+2. **Validation windows only for development.** GIFT-Eval: the last min(5, test windows)
+   windows before each series' first test window, a fixed sample of 30 per
+   configuration (seed 0). fev-bench: each task's own definition with min(3, test
+   windows) windows moved back so the last horizon ends at or before the first test
+   cutoff (checked for all 100 tasks). The model structure, periods, harmonics and the
+   per-configuration and per-task choices (BART on/off, transform, interval width) were
+   all decided there.
+3. **Freeze, then one test run.** The choices were committed (1db6b8b,
+   `*/runs/validation_choices.json`) before any test window was forecast; each test set
+   was then forecast once. The GIFT-Eval test run was interrupted once by a data-path
+   problem (a window with no data before credentia's hold-out): fixed without touching
+   the model or using test scores, the finished configurations kept
+   (`ledger/iterations.md`).
+4. **Other models: published scores only.** GIFT-Eval: 177 models of
+   `SalesforceAIResearch/gift-eval/results` (commit 40124b1); fev-bench: 58 models of
+   `autogluon/fev/benchmarks/fev_bench/results` (commit 926e5a1). No other model was run.
 
-| | GIFT-Eval | fev-bench |
-|---|---|---|
-| Development iterations (validation only) | 8 | 3 |
-| CPU time, development | 14.8 h | 76.0 h |
-| CPU time, test run | 107.1 h | 42.9 h |
-| Wall time, test run | 14.7 h | 4.9 h |
+## Costs
 
-LLM (Claude Opus 5.5 in Claude Code, both benchmarks together, `ledger/tokens.py`, up to
-this README): 277 model calls, 184k output tokens (43k of them thinking), 92.6M input
-tokens, of which 88.6M were cache reads and 4.0M cache writes. Every development and test run is a
-row of `ledger/runs.csv` (wall and CPU time); every iteration, what it changed and what
-the validation said, is in `ledger/iterations.md`. The FETS model's development predates
-this ledger (`fets/README.md`).
+Everything spent from the request to the final tables, measured as it happened
+(`ledger/runs.csv`: wall and CPU time of every run, from the operating system's
+accounting of the run and all its credentia processes; `ledger/tokens.py`: every model
+call in the Claude Code transcripts, subagents included, each message once):
+
+| | GIFT-Eval | fev-bench | Total |
+|---|---|---|---|
+| Development iterations (validation windows only) | 8 | 3 | 11 |
+| Development runs (of which ended by an error or stopped) | 17 (8) | 8 (5) | 25 |
+| CPU time, development | 14.8 h | 76.0 h | 90.8 h |
+| CPU time, test run | 107.1 h | 42.9 h | 150.0 h |
+| Wall time, development | 1.7 h | 7.2 h | 8.9 h |
+| Wall time, test run | 14.7 h | 4.9 h | 19.6 h |
+
+Of the development CPU time, 69.6 h went into runs that ended with an error (5.0 h
+GIFT-Eval, 64.6 h fev-bench, mostly an out-of-memory kill on M5's 30k series); their
+finished configurations and tasks were kept, so it is not all lost work. The GIFT-Eval
+test run's 107.1 h include 31.6 h of the first attempt, whose 12 configurations were kept.
+
+**LLM tokens** (Claude Opus 5.5 in Claude Code; both benchmarks were developed in one
+interleaved session, so they are not split; until this README):
+
+| | Tokens |
+|---|---|
+| Model calls | 286 |
+| Output tokens | 194k (45k of them thinking) |
+| Input tokens, total | 96.9M |
+| of which cache reads | 92.9M |
+| of which cache writes | 4.0M |
+| of which uncached | < 1k |
+
+Almost all input is the conversation re-read from the prompt cache on each call; the
+work that took tokens was writing the drivers and checks, reading results and fixing
+the runs. The FETS model's own development predates this ledger (`fets/README.md`).
+
+## Where credentia has an advantage, and where not
+
+Per configuration and task: credentia's rank among all published models (GIFT-Eval by
+CRPS, 178 models; fev-bench by SQL, 59 models) and its error relative to Chronos-2's
+(< 1: better). Tables: `gift-eval/results/ranks_by_config.csv`,
+`fev-bench/results/ranks_by_task.csv` (`scripts/analysis.py`).
+
+**At or near the top: known future drivers.** On fev-bench, the tasks with known
+covariates that matter (promotions, holidays, opening days, prices, weather, load
+forecasts): rohlik_orders_1W 6th of 59 (0.95 x Chronos-2), rossmann_1D 15th (0.91),
+m5_1W 24th (0.99), entsoe_1H 30th (0.98), epf_de and proenfo 36th-37th. Chronos-2 is
+beaten on 4 of the 100 tasks, all with covariates. The same as FETS (2nd of 17 with
+weather): where the drivers of the future are known, BART on them plus the state space
+competes with the foundation models. On GIFT-Eval (no covariates) the best are calm
+daily and weekly series: ett1/W 3rd of 178, kdd_cup_2018/D 13th; Sales the best domain.
+
+**At the bottom:**
+
+| Where | Example | vs Chronos-2 | Likely reason |
+|---|---|---|---|
+| Trending, non-stationary series | uk_covid cumulative (rank 57/59), world_life_expectancy, us_consumption, fred_md; GIFT covid_deaths | 1.2-3.2x | no trend component: a random-walk level and a mean-reverting AR(1) cannot extrapolate growth (mostly still better than the naive) |
+| Very high frequency, period > 100 | 5- and 10-minute data: fev tasks with period > 100, GIFT 5T/10T (the lowest median ranks) | 1.3-1.7x on average | 6 harmonics are too few for daily profiles of 144-1440 steps; no weekly cycle (too slow in iteration 4) |
+| Hourly series without real drivers | jena_weather/H, electricity/H/short (173rd of 178) | 1.5-1.9x | BART has only the calendar |
+| Multivariate targets | 35 fev tasks | 1.47x (univariate: 1.25x) | each target forecast alone; the foundation models use the other series |
+
+Calendar-only BART did not pay off: on GIFT-Eval the configurations where validation
+chose BART did worse against Chronos-2 (1.30x) than those without (1.19x). A reading,
+not tested: choosing BART on 30 validation windows overfits when it only has the
+calendar.
+
+**Patterns for future projects:**
+
+1. **Known future covariates that explain the target: use BART + state space.**
+   Retail demand (promotions, prices, holidays), energy load and prices (weather, load
+   forecasts). It comes closest to the foundation models there and beats Chronos-2 on
+   some tasks (on all 30 covariate tasks: skill score 35.0% vs Chronos-2's 48.8%;
+   FETS: 2nd behind Chronos-2), on a CPU, without pretraining, with interpretable parts
+   (BART's effects, the state's components).
+2. **No covariates: start from a foundation model** (Chronos-2, TiRex). The Bayesian
+   model then earns its place by interpretability, calibrated uncertainty, or as one
+   expert in `credentia forecast`'s calibrated combination.
+3. **Before using it, close the gaps found here**, each as a candidate chosen on
+   validation: a damped trend (`statespace.cred` has `damped_trend`) for macro,
+   epidemic and cumulative series; more harmonics or a cheap weekly term for 5-15
+   minute data; a BART pooled across series for panels and multivariate targets; a
+   stricter rule for switching BART on (a margin over no-BART on enough windows).
+4. **A quick test of fit for a new data set:** how much of the variance do known
+   future covariates explain? Much: this model. Mostly trend, or high-frequency data
+   without drivers: a trend component or a foundation model.
 
 ## Layout
 
@@ -70,7 +159,8 @@ gift-eval/   GIFT-Eval: windows and scoring (gift.py), drivers, leaderboard
 fev-bench/   fev-bench: validation tasks, drivers, checks, leaderboard
 common/      the CLI calls (credentia_cli.py), the BART + state-space model (bartss.py),
              the .cred models
-ledger/      tokens, CPU time, iterations
+ledger/      tokens (tokens.py), CPU and wall time per run (runs.csv, run.py, dev.sh),
+             every development iteration (iterations.md)
 bin/         the credentia binary (not committed)
 ```
 
