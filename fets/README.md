@@ -95,9 +95,13 @@ time-of-day scaling of the spread, and a width factor for the intervals.
 - Weather as the published models received it: upstream's `apply_gps_weather` per window
   (historical forecast in the context, the ECMWF run available at the forecast origin in
   the horizon).
-- **No model selection on evaluation data.** Every design choice was tested on a
-  development split whose horizons end before the evaluation block (shifts 8,100 to
-  6,000), then frozen; the evaluation windows were forecast once.
+- **Design choices on a development split** whose horizons end before the evaluation
+  block (shifts 8,100 to 6,000), each version frozen there before it was evaluated.
+  But the evaluation windows were forecast with seven versions (v1 to v7, 11
+  development rounds), and v7 is reported: the later versions were designed knowing
+  the earlier ones' evaluation results, so v7's result is optimistic compared with a
+  single shot. GIFT-Eval and fev-bench in this repo follow a stricter protocol (one
+  test run per benchmark, `../README.md`). The development cost was not recorded.
 - The comparison is paired: every model is scored on the same windows.
 - Category: rolling retraining. The trained FETS baselines (XGBoost, random forest,
   fine-tuned Chronos-2) were trained once; the zero-shot models are not trained at all.
