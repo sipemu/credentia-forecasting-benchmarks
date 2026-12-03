@@ -146,3 +146,21 @@ configurations: MASE 0.828, CRPS 0.626. **GIFT-Eval frozen**:
 Both models frozen at the commit that adds this line; the test windows are
 forecast once by `run_bss.py --split test --choices runs/validation_choices.json`.
 
+GIFT-Eval test run, interruption: after 12 of 97 configurations
+(electricity/D/short) credentia stopped on a window whose context had 17
+observed values, all in its last h steps: the one-origin backtest refits on
+the data before them and found none. The fallback rule (fewer than 3 observed
+values: no credentia, the observed values' mean with normal quantiles of
+their spread) now counts only values before the backtest origin. It changes
+no window that ran before (all such windows made credentia stop) and uses no
+test score. The 12 finished configurations are kept as they were; the run
+resumed at configuration 13 (8 processes, the fev-bench test run alongside).
+
+## Test results (single shot)
+
+- GIFT-Eval: position 145 of 178 (mean CRPS rank), MASE 0.835 and CRPS 0.593
+  relative to the seasonal naive (validation: MASE 0.828; CRPS not comparable,
+  validation's reference was a point naive). 107.1 CPU-hours.
+- fev-bench: position 47 of 59 by win rate on SQL, skill score 30.4%
+  (validation predicted about 33%); on the 30 tasks with covariates 42 of 59,
+  skill 35.0%. 42.9 CPU-hours.

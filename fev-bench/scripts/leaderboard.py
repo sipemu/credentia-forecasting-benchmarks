@@ -9,10 +9,12 @@ Usage: leaderboard.py [runs/<name>/summaries.csv] [--metric SQL] [--out results/
 """
 import argparse
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
 import pandas as pd
+from fev.analysis import TASK_DEF_COLUMNS
 
 HERE = Path(__file__).resolve().parent.parent
 UP = HERE / "data" / "upstream"
@@ -32,6 +34,11 @@ def main():
     if a.summaries:
         ours = pd.read_csv(a.summaries)
         ours["model_name"] = "credentia"
+        # run.py saves list-valued task fields as JSON; the published summaries
+        # use Python's repr, and fev matches tasks on these strings.
+        for c in TASK_DEF_COLUMNS:
+            if c in ours and not pd.api.types.is_numeric_dtype(ours[c]):
+                ours[c] = ours[c].map(lambda v: str(json.loads(v)) if isinstance(v, str) and v[:1] in "[{" else v)
         s = pd.concat([s, ours[[c for c in ours.columns if c in s.columns]]], ignore_index=True)
     lb = fevfig.compute_leaderboard(s, a.metric)
     out = Path(a.out or HERE / "results" / f"leaderboard_{a.metric}.csv")

@@ -61,16 +61,22 @@ def forecast_panel(contexts: list[np.ndarray], h: int, period: int, work: Path, 
     """Quantiles (n, 9, h) at QUANTILES, means (n, h) and the wall seconds."""
     work.mkdir(parents=True, exist_ok=True)
     all_n = len(contexts)
-    # A context with fewer than MIN_OBS observed values gets a flat forecast
-    # (its last observed value, else 0) without credentia; the models need data.
-    ok = [i for i, y in enumerate(contexts) if np.isfinite(y).sum() >= MIN_OBS]
+    # A context with fewer than MIN_OBS observed values before the backtest origin
+    # (the last h steps are held out by `--max-origins 1`) gets a fallback forecast
+    # without credentia: the observed values' mean and normal quantiles of their spread.
+    hold = h if max_origins else 0
+    ok = [i for i, y in enumerate(contexts) if np.isfinite(np.asarray(y, dtype=float)[:len(y) - hold]).sum() >= MIN_OBS]
     if len(ok) < all_n:
         full_q = np.empty((all_n, len(QUANTILES), h))
         full_m = np.empty((all_n, h))
+        z = np.array([-1.2815515655446004, -0.8416212335729143, -0.5244005127080407, -0.2533471031357997, 0.0,
+                      0.2533471031357997, 0.5244005127080407, 0.8416212335729143, 1.2815515655446004])
         for i in set(range(all_n)) - set(ok):
             y = np.asarray(contexts[i], dtype=float)
-            v = y[np.isfinite(y)][-1] if np.isfinite(y).any() else 0.0
-            full_q[i], full_m[i] = v, v
+            y = y[np.isfinite(y)]
+            mu = float(y.mean()) if len(y) else 0.0
+            sd = float(y.std()) if len(y) > 1 else 0.0
+            full_q[i], full_m[i] = (mu + sd * z)[:, None], mu
         if ok:
             q, m, secs = forecast_panel([contexts[i] for i in ok], h, period, work, models=models, method=method,
                                         max_origins=max_origins, extra=extra, jobs=jobs)

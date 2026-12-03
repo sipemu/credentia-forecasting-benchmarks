@@ -24,3 +24,6 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-03T06:47:05Z,fev-bench,2,resume: last 3 tasks (BART skipped without features),validation,28.8,145.0,7.2,0
 2026-12-03T06:48:17Z,fev-bench,3,kappa grid 0.2-2.0 and WQL fallback: 37 tasks at the grid edge or without SQL,validation,4275.3,40044.0,287.5,0
 2026-12-03T07:59:33Z,gift-eval,8,kappa grid 0.2-2.0: 28 configurations at the grid edge,validation,852.4,7300.6,64.1,0
+2026-12-03T08:14:04Z,gift-eval,test,"test run, frozen choices (single shot)",test,9705.5,113292.7,318.2,1
+2026-12-03T10:55:50Z,fev-bench,test,"test run, frozen choices (single shot)",test,17666.4,152885.7,1378.7,0
+2026-12-03T10:57:22Z,gift-eval,test,test run resumed after the fallback fix (configs 13..97; 1..12 kept),test,43259.7,271202.4,870.5,0
