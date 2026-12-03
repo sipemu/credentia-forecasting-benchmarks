@@ -110,21 +110,28 @@ GIFT-Eval, 64.6 h fev-bench, mostly an out-of-memory kill on M5's 30k series); t
 finished configurations and tasks were kept, so it is not all lost work. The GIFT-Eval
 test run's 107.1 h include 31.6 h of the first attempt, whose 12 configurations were kept.
 
-**LLM tokens** (Claude Opus 5.5 in Claude Code; both benchmarks were developed in one
-interleaved session, so they are not split; until this README):
+**LLM tokens and their price** (Claude Opus 5.5 in Claude Code; both benchmarks were
+developed in one interleaved session, so they are not split; up to and including this
+cost table). Priced with the official API table
+([platform.claude.com/docs/en/about-claude/pricing](https://platform.claude.com/docs/en/about-claude/pricing),
+read 2026-12-04; every call at standard speed and global routing, all cache writes
+1-hour writes, the 1M context at standard rates) and converted at the ECB euro reference
+rate of 2026-12-03 (1 EUR = 1.0827 USD):
 
-| | Tokens |
-|---|---|
-| Model calls | 286 |
-| Output tokens | 194k (45k of them thinking) |
-| Input tokens, total | 96.9M |
-| of which cache reads | 92.9M |
-| of which cache writes | 4.0M |
-| of which uncached | < 1k |
+| | Tokens | USD per million | Cost (USD) | Cost (EUR) |
+|---|---|---|---|---|
+| Input, uncached | 708 | 4.00 | 0.00 | 0.00 |
+| Cache writes (1 hour) | 4,094,460 | 8.00 | 32.76 | 30.26 |
+| Cache reads | 103,024,776 | 0.20 | 20.60 | 19.03 |
+| Output (48k of them thinking) | 211,995 | 20.00 | 4.24 | 3.92 |
+| **Total (306 model calls)** | 107.3M | | **57.60** | **53.20** |
 
-Almost all input is the conversation re-read from the prompt cache on each call; the
-work that took tokens was writing the drivers and checks, reading results and fixing
-the runs. FETS is not included: its development and evaluation runs predate this ledger
+At API prices: about EUR 53 for finding the models and running two benchmarks, next to
+240 CPU-hours (development and test runs). The cost is the conversation re-read from the
+prompt cache on every call (cache writes and reads: 92% of it), not the output.
+`ledger/tokens.py` recomputes it (`--usd-per-eur` for another rate).
+
+FETS is not included: its development and evaluation runs predate this ledger
 and were not measured.
 
 ## Where credentia has an advantage, and where not
