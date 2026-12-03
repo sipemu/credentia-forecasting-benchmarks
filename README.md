@@ -184,6 +184,50 @@ calendar.
    future covariates explain? Much: this model. Mostly trend, or high-frequency data
    without drivers: a trend component or a foundation model.
 
+## What the missing features mean
+
+How much of the gap to Chronos-2 the weak spots explain: credentia's error relative to
+Chronos-2's (geometric mean over tasks or configurations) and each group's share of the
+total log-gap (groups overlap).
+
+| fev-bench group | Tasks | Error vs Chronos-2 | Share of the gap |
+|---|---|---|---|
+| Multivariate targets (no cross-series learning) | 35 | 1.47x | 49% |
+| High frequency, period > 100 (too little seasonal detail) | 15 | 1.68x | 28% |
+| Trending, macro, epidemic (no trend component) | 17 | 1.37x | 19% |
+| Any of these three | 46 | 1.45x | 62% |
+| None of them | 54 | 1.22x | 38% |
+| All tasks | 100 | 1.32x | 100% |
+
+On GIFT-Eval the gap is spread evenly: 5- and 10-minute data 1.30x, hourly 1.23x, daily
+or slower 1.20x (all configurations 1.22x); no single missing feature drives it.
+
+1. **A baseline gap remains.** Without the three weaknesses the error is still about
+   1.2x Chronos-2's: the price of a local model fitted per series on at most 2,000
+   points without pretraining, against models that learned from millions of series.
+   More components do not close it.
+2. **The missing features are worth a few places, not the top tier.** If the weak
+   fev-bench tasks were at the level of the others (1.22x), the skill score would rise
+   from about 30% to roughly 36%, around position 44 of 59 instead of 47: past TFT and
+   Chronos-Bolt, behind Chronos-2 (47%), TiRex and TimesFM. An upper bound for perfect
+   fixes, not a measurement.
+3. **Order of value for credentia:** learning across series (a pooled BART or panel
+   features; the largest share), a cheap long-period seasonality (more harmonics,
+   multiple seasonalities), a damped trend (`statespace.cred` has `damped_trend`; the
+   cheapest).
+4. **These benchmarks undersell the model's strength.** GIFT-Eval has no covariates,
+   fev-bench has them on 30% of its tasks: they measure mostly univariate forecasting,
+   the foundation models' home ground. Where future drivers are known credentia comes
+   closest (1.27x; ahead of Chronos-2 on 4 tasks; 2nd on FETS).
+5. **The causes are inferred, not tested:** read from where the losses cluster. Testing
+   a fix means new validation runs and a new single-shot test run reported as a second
+   entry; rerunning on the used test windows would repeat FETS' problem.
+
+Tool gaps met on the way (they cost time and robustness, not much rank):
+`credentia forecast report` ignores `--threads` and keeps every series' outputs in
+memory (an out-of-memory kill on M5's 30k series); the forecast quantiles come from a
+normal approximation of the residual model's quantiles.
+
 ## Layout
 
 ```
