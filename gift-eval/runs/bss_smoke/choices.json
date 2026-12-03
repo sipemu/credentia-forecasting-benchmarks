@@ -1,0 +1,12 @@
+{
+ "m4_monthly/M/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 1.2
+ },
+ "electricity/H/short": {
+  "bart": true,
+  "transform": "log",
+  "kappa": 0.6
+ }
+}

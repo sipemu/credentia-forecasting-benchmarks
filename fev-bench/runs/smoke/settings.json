@@ -1,0 +1,14 @@
+{
+ "split": "validation",
+ "name": "smoke",
+ "tasks": "ETT_1D,proenfo_gfc12",
+ "models": "auto",
+ "method": "stacking",
+ "max_origins": 1,
+ "max_context": 2000,
+ "period_cap": null,
+ "point": "median",
+ "extra": "",
+ "jobs": 4,
+ "credentia": "credentia 0.16.2 (9740cd24e1e3)"
+}

@@ -1,0 +1,70 @@
+// statespace.cred: structural state-space components (#912), the text form
+// of `credentia::forecast::StateSpace`'s level(), trend(), seasonal(p), ..
+//
+// Every component is one step of its own chain of states,
+//
+//     state = F prev + G eta,    eta ~ N(0, 1 / tau),
+//
+// used as `x[t] ~ level(prev = x[t - 1], tau = 1.0);`, the first step from a
+// state `x0` with the prior. `tau` is a precision: a number (known), or a
+// variable with a `Gamma` prior (learned). The other constants (`period`,
+// `phi`, ..) are numbers or vectors. A model sums the components' states in
+// its observation, with each component's observation vector:
+//
+//     y[t] ~ Normal(mean = mu[t] + dot(seasonal_vector(period), s[t]), variance = r);
+//
+// The closed-form planner runs such a model on the Kalman filter (known
+// precisions) or the closed-form variational message passing (`Gamma`
+// precisions): the chains together are one chain with a block-diagonal
+// transition, as `StateSpace::level() + StateSpace::seasonal(p)` builds it.
+
+// The local level (random walk), a scalar: observation vector 1 (`mu[t]`).
+fn level(prev, state, tau) {
+    state ~ Normal(mean = prev, precision = tau);
+}
+
+// The local linear trend: state (level, slope), the level's disturbance
+// `tau_level` and the slope's `tau_slope`; observation vector [1, 0].
+fn trend(prev, state, tau_level, tau_slope) {
+    eta_level ~ Normal(mean = 0.0, precision = tau_level);
+    eta_slope ~ Normal(mean = 0.0, precision = tau_slope);
+    state := trend_matrix(1.0) * prev + [1.0, 0.0] * eta_level + [0.0, 1.0] * eta_slope;
+}
+
+// The damped trend: the slope shrinks by `phi` (0 < phi < 1) per step;
+// observation vector [1, 0].
+fn damped_trend(prev, state, phi, tau_level, tau_slope) {
+    eta_level ~ Normal(mean = 0.0, precision = tau_level);
+    eta_slope ~ Normal(mean = 0.0, precision = tau_slope);
+    state := trend_matrix(phi) * prev + [1.0, 0.0] * eta_level + [0.0, 1.0] * eta_slope;
+}
+
+// Dummy seasonality of `period` seasons: state (s[t], .., s[t - period + 2])
+// of length period - 1, observation vector seasonal_vector(period).
+fn seasonal(prev, state, period, tau) {
+    eta ~ Normal(mean = 0.0, precision = tau);
+    state := seasonal_matrix(period) * prev + seasonal_vector(period) * eta;
+}
+
+// Trigonometric seasonality with `harmonics` harmonics of a possibly
+// non-integer `period`, one disturbance per state of precision `tau`;
+// observation vector fourier_vector(period, harmonics).
+fn fourier(prev, state, period, harmonics, tau) {
+    eta ~ MvNormalMeanScalePrecision(zeros(length(fourier_vector(period, harmonics))), tau);
+    state := fourier_matrix(period, harmonics) * prev + eta;
+}
+
+// A stochastic cycle of `period` steps damped by `rho` (0 < rho <= 1):
+// state (c, c*), observation vector [1, 0].
+fn cycle(prev, state, period, rho, tau) {
+    eta ~ MvNormalMeanScalePrecision(zeros(2), tau);
+    state := cycle_matrix(period, rho) * prev + eta;
+}
+
+// A stationary autoregression with known `coefficients` (companion form):
+// state (x[t], .., x[t - p + 1]), observation vector
+// one_hot(0, length(coefficients)).
+fn ar(prev, state, coefficients, tau) {
+    eta ~ Normal(mean = 0.0, precision = tau);
+    state := companion(coefficients) * prev + one_hot(0, length(coefficients)) * eta;
+}

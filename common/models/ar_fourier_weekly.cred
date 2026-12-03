@@ -1,0 +1,45 @@
+// ar_fourier_weekly.cred: ar_fourier.cred plus a weekly trigonometric
+// seasonality of `week` steps (4 harmonics), for sub-daily data where the
+// daily period is `period` and the week 7 * period (fets/cli/learn_weekly.cred):
+// the AR(1) keeps the deviations mean-reverting, so the intervals stay
+// bounded over long horizons where the level alone widens them without end.
+// `phi` and `harmonics` are set per run by common/credentia_cli.py.
+import "statespace.cred";
+
+param period = 12;
+param harmonics = 6;
+param phi = 0.95;
+param week = 168;
+param scale_level = 0.0;
+param scale_sd = 1.0;
+
+slot tau_level = 1.0;
+slot tau_ar = 1.0;
+slot tau_season = 1.0;
+slot tau_week = 1.0;
+
+data y[n];
+mu0 ~ Normal(mean = scale_level, variance = 4.0 * scale_sd * scale_sd);
+a0 ~ MvNormal(mean = zeros(1), covariance = diagonal(ones(1)) * (scale_sd * scale_sd));
+s0 ~ MvNormal(mean = zeros(2 * harmonics),
+              covariance = diagonal(ones(2 * harmonics)) * (scale_sd * scale_sd));
+w0 ~ MvNormal(mean = zeros(8), covariance = diagonal(ones(8)) * (scale_sd * scale_sd));
+random mu[n];
+random a[n];
+random s[n];
+random w[n];
+mu[0] ~ level(prev = mu0, tau = tau_level);
+a[0] ~ ar(prev = a0, coefficients = [phi], tau = tau_ar);
+s[0] ~ fourier(prev = s0, period = period, harmonics = harmonics, tau = tau_season);
+w[0] ~ fourier(prev = w0, period = week, harmonics = 4, tau = tau_week);
+for t in 1..n {
+    mu[t] ~ level(prev = mu[t - 1], tau = tau_level);
+    a[t] ~ ar(prev = a[t - 1], coefficients = [phi], tau = tau_ar);
+    s[t] ~ fourier(prev = s[t - 1], period = period, harmonics = harmonics, tau = tau_season);
+    w[t] ~ fourier(prev = w[t - 1], period = week, harmonics = 4, tau = tau_week);
+}
+for t in 0..n {
+    y[t] ~ Normal(mean = mu[t] + dot(one_hot(0, 1), a[t]) + dot(fourier_vector(period, harmonics), s[t])
+                         + dot(fourier_vector(week, 4), w[t]),
+                  variance = 1.0);
+}

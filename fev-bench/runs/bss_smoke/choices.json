@@ -1,0 +1,12 @@
+{
+ "proenfo_gfc12": {
+  "bart": false,
+  "transform": "none",
+  "kappa": 0.6
+ },
+ "ETT_1D": {
+  "bart": true,
+  "transform": "none",
+  "kappa": 1.1
+ }
+}

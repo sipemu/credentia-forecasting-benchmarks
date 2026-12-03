@@ -1,0 +1,23 @@
+// level.cred: the local level, as the Rust candidate `level` (#912).
+// The forecast backend binds `n` (the series and the horizon) and the
+// series' scales `scale_level`, `scale_sd`, `scale_step`; the defaults let
+// `credentia run` build it on its own.
+import "statespace.cred";
+
+param scale_level = 0.0;
+param scale_sd = 1.0;
+
+// The noise's precision, the unit of the grid's ratios (1.0: the Rust
+// candidate's grid), or a variable with a `Gamma` prior.
+slot tau_level = 1.0;
+
+data y[n];
+mu0 ~ Normal(mean = scale_level, variance = 4.0 * scale_sd * scale_sd);
+random mu[n];
+mu[0] ~ level(prev = mu0, tau = tau_level);
+for t in 1..n {
+    mu[t] ~ level(prev = mu[t - 1], tau = tau_level);
+}
+for t in 0..n {
+    y[t] ~ Normal(mean = mu[t], variance = 1.0);
+}

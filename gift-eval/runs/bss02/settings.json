@@ -1,0 +1,16 @@
+{
+ "split": "validation",
+ "name": "bss02",
+ "configs": "electricity/15T/long,solar/10T/long,solar/H/long,solar/W/short,hospital/M/short,kdd_cup_2018/D/short,car_parts/M/short,loop_seattle/5T/short,loop_seattle/5T/medium,loop_seattle/H/short,loop_seattle/H/medium,loop_seattle/H/long,sz_taxi/15T/medium,sz_taxi/15T/long,m_dense/H/short,m_dense/D/short,ett1/15T/medium,ett2/W/short,jena_weather/10T/short,jena_weather/10T/medium,jena_weather/10T/long,jena_weather/H/short,jena_weather/H/medium,jena_weather/H/long,bitbrains_fast_storage/5T/short,bitbrains_rnd/5T/medium,bitbrains_rnd/H/short,bizitobs_l2c/5T/long",
+ "sample": 30,
+ "choices": null,
+ "cred": "ar_fourier",
+ "cred_subdaily": "ar_fourier",
+ "harmonics": 6,
+ "phi": 0.95,
+ "max_origins": 1,
+ "max_context": 2000,
+ "train_rows": 8000,
+ "jobs": 16,
+ "credentia": "credentia 0.16.2 (9740cd24e1e3)"
+}

@@ -1,0 +1,17 @@
+{
+ "split": "validation",
+ "name": "dev02",
+ "configs": "all",
+ "sample": 30,
+ "models": "none",
+ "method": "stacking",
+ "max_origins": 1,
+ "max_context": 2000,
+ "period_cap": null,
+ "cred": "level_fourier",
+ "harmonics": 6,
+ "extra": "",
+ "jobs": 16,
+ "keep": false,
+ "credentia": "credentia 0.16.2 (9740cd24e1e3)"
+}

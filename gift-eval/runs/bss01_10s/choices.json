@@ -1,0 +1,32 @@
+{
+ "bizitobs_application/10S/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.7
+ },
+ "bizitobs_application/10S/medium": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "bizitobs_application/10S/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.7
+ },
+ "bizitobs_service/10S/short": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.7
+ },
+ "bizitobs_service/10S/medium": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.6
+ },
+ "bizitobs_service/10S/long": {
+  "bart": false,
+  "transform": "log",
+  "kappa": 0.6
+ }
+}

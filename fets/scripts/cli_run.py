@@ -34,7 +34,7 @@ as an `@autoupdates` stream. The filter runs only where hetero is needed (all
 validation fits, the evaluation windows with hetero chosen); there the CLI's
 horizon mean and variance are checked against the filter's.
 
-Binary: env CREDENTIA, default cli/bin/credentia (a release build of
+Binary: env CREDENTIA, default bin/credentia at the repo top (a release build of
 credentia-cli from sipemu/credentia main, 9740cd24 or later).
 
 Usage:
@@ -62,7 +62,7 @@ import polars as pl
 
 ROOT = Path(__file__).resolve().parent.parent
 CLI_DIR = ROOT / "cli"
-CREDENTIA = os.environ.get("CREDENTIA", str(CLI_DIR / "bin" / "credentia"))
+CREDENTIA = os.environ.get("CREDENTIA", str(ROOT.parent / "bin" / "credentia"))
 # The driver runs --jobs CLI calls at once: one thread each unless set
 # (credentia >= 0.16 runs on every core by default; same results either way).
 os.environ.setdefault("CREDENTIA_THREADS", "1")

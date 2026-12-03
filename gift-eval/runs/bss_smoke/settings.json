@@ -1,0 +1,16 @@
+{
+ "split": "validation",
+ "name": "bss_smoke",
+ "configs": "electricity/H/short,m4_monthly/M/short",
+ "sample": 8,
+ "choices": null,
+ "cred": "ar_fourier",
+ "cred_subdaily": "ar_fourier",
+ "harmonics": 6,
+ "phi": 0.95,
+ "max_origins": 1,
+ "max_context": 2000,
+ "train_rows": 8000,
+ "jobs": 4,
+ "credentia": "credentia 0.16.2 (9740cd24e1e3)"
+}

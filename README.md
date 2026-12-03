@@ -1,146 +1,168 @@
-# credentia on the FETS energy forecasting benchmark
+# credentia on public forecasting benchmarks
 
-credentia (Bayesian inference in Rust by data-zoo; proprietary, not in this repo) on the
-public part of the FETS benchmark: Obermeier et al., *FETS Benchmark: Foundation Models
-Enable Scalable and Generalizable Energy Time Series Forecasting*, arXiv 2604.22328.
-FETS code: https://github.com/smAIL-WS/Energy_Benchmark_TSFM_pub (MIT, commit 21244652).
-FETS data: https://doi.org/10.5281/zenodo.19418721 and its v2 with the weather caches,
-Zenodo 21295408 (CC-BY-4.0; six series CC BY-NC or BY-NC-SA).
+[credentia](https://github.com/sipemu/credentia) (Bayesian inference in Rust by data-zoo;
+proprietary, not in this repo) on three public forecasting benchmarks, run through its
+command-line tool only. The other models' scores are the benchmarks' published ones; no
+other model is run here.
 
-## Result
+| Benchmark | What | credentia | Position | For comparison |
+|---|---|---|---|---|
+| [FETS](fets/README.md) | 28 public energy series, 8,820 windows, ECMWF weather | NRMSE 0.425, nCRPS 0.483 (medians) | **2 of 10** (all series), **2 of 17** (series with weather) | Chronos-2 1st |
+| [GIFT-Eval](gift-eval/README.md) | 97 configurations, 23 datasets, 371,330 windows | MASE 0.835, CRPS 0.593 (relative to the seasonal naive) | **145 of 178** | Chronos-2 88th (0.698 / 0.485), AutoARIMA 167th |
+| [fev-bench](fev-bench/README.md) | 100 tasks, 30 with known covariates | SQL skill score 30.4% | **47 of 59** (win rate); 42 of 59 on the covariate tasks | Chronos-2 24th (47.3%), Stat. Ensemble 48th |
 
-On 28 public series and 8,820 forecast windows identical to the published ones, credentia
-is second of 10 models behind Chronos-2 by mean rank, and on the 17 series with weather
-second of 17, ahead of TiRex-2, TabPFN-TS, fine-tuned Chronos-2, tuned XGBoost and random
-forest. It runs on a CPU, without pretraining, entirely through the `credentia` command line
-(0.16.2).
+## One model
 
-**All 28 series** (8,820 windows; the 10 models with results on every series):
+The same model on all three (`common/bartss.py`; `fets/` has the original version):
 
-| # | Model | Type | Median NRMSE | Median nCRPS | Mean rank |
-|---|---|---|---|---|---|
-| 1 | Chronos-2 | zero-shot foundation model, with covariates | 0.410 | 0.449 | 4.24 |
-| 2 | **credentia** | Bayesian state space + BART, CPU, rolling retraining | 0.425 | 0.483 | 4.72 |
-| 3 | Chronos-2 (univariate) | zero-shot foundation model, target only | 0.542 | 0.501 | 5.25 |
-| 4 | FlowState (univariate) | zero-shot foundation model, target only | 0.549 | 0.513 | 5.27 |
-| 5 | TabPFN-TS | zero-shot foundation model, with covariates | 0.421 | 0.475 | 5.62 |
-| 6 | TimesFM 2.5 (univariate) | zero-shot foundation model, target only | 0.557 | 0.515 | 5.74 |
-| 7 | TiRex-2 (univariate) | zero-shot foundation model, target only | 0.553 | 0.511 | 5.86 |
-| 8 | Toto-2.0 (univariate) | zero-shot foundation model, target only | 0.540 | 0.503 | 5.91 |
-| 9 | TiRex (univariate) | zero-shot foundation model, target only | 0.559 | 0.505 | 6.03 |
-| 10 | TimesFM 2.5 | zero-shot foundation model, with covariates | 0.504 | 0.575 | 6.37 |
+1. **BART** on calendar features (time of day, weekday, day of year) and, where the task
+   has them, known covariates (weather on FETS; weather, load forecasts, prices,
+   promotions on fev-bench), fitted per series on history before the forecast windows:
+   `credentia fit "yt ~ 1 + bart(..)"` / `credentia predict`.
+2. A **structural state space** on BART's residuals: local level, AR(1), trigonometric
+   seasonality (`common/models/ar_fourier.cred`), its variances learned by credentia:
+   `credentia run` (FETS) or `credentia forecast report --cred` (GIFT-Eval, fev-bench).
+3. **Forecast** = BART + residual forecast with the variances added; per series, task or
+   configuration, chosen on validation windows only: BART or not, identity or log scale,
+   an interval width factor (and on FETS the AR coefficient and a time-of-day spread).
 
-**The 17 series with weather forecasts** (5,355 windows; every benchmarked model):
+It runs on a CPU without pretraining. Where calendar and covariates explain the series
+(energy load with weather, FETS), it is close to the best foundation model; on the broad
+benchmarks it ranks with the trained deep models (PatchTST, TFT) and ahead of the
+classical statistical baselines (AutoARIMA, AutoETS, AutoTheta, their ensemble; on
+GIFT-Eval one statistical submission, FLAIR, is four places ahead), behind the
+pretrained foundation models.
 
-| # | Model | Type | Median NRMSE | Median nCRPS | Mean rank |
-|---|---|---|---|---|---|
-| 1 | Chronos-2 | zero-shot foundation model, with covariates | 0.340 | 0.455 | 6.35 |
-| 2 | **credentia** | Bayesian state space + BART, CPU, rolling retraining | 0.344 | 0.477 | 7.07 |
-| 3 | TiRex-2 | zero-shot foundation model, with covariates | 0.342 | 0.472 | 7.16 |
-| 4 | Chronos-2 (univariate) | zero-shot foundation model, target only | 0.437 | 0.503 | 7.65 |
-| 5 | FlowState (univariate) | zero-shot foundation model, target only | 0.447 | 0.513 | 7.67 |
-| 6 | Chronos-2 fine-tuned | trained on the series history | 0.403 | 0.528 | 8.13 |
-| 7 | TimesFM 2.5 (univariate) | zero-shot foundation model, target only | 0.461 | 0.518 | 8.26 |
-| 8 | TiRex-2 (univariate) | zero-shot foundation model, target only | 0.455 | 0.515 | 8.49 |
-| 9 | Toto-2.0 (univariate) | zero-shot foundation model, target only | 0.437 | 0.508 | 8.59 |
-| 10 | TabPFN-TS | zero-shot foundation model, with covariates | 0.362 | 0.495 | 8.78 |
-| 11 | TiRex (univariate) | zero-shot foundation model, target only | 0.463 | 0.516 | 9.09 |
-| 12 | XGBoost (Optuna) | trained on the series history | 0.480 | 0.676 | 9.92 |
-| 13 | XGBoost multi-output (Optuna) | trained on the series history | 0.478 | 0.892 | 10.13 |
-| 14 | TimesFM 2.5 | zero-shot foundation model, with covariates | 0.439 | 0.633 | 10.51 |
-| 15 | XGBoost + CQR (Optuna) | trained on the series history | 0.507 | 0.595 | 10.60 |
-| 16 | Random forest (Optuna) | trained on the series history | 0.582 | 0.987 | 12.20 |
-| 17 | Random forest + CQR (Optuna) | trained on the series history | 0.600 | 0.714 | 12.41 |
+## Experiment setting
 
-Metrics as in FETS: NRMSE is the RMSE over the horizon divided by the mean absolute actual
-value; nCRPS is the quantile loss at 0.1, 0.5 and 0.9 relative to a seasonal-naive
-forecast. Medians over windows; the mean rank is the average place by NRMSE per window
-(1 = best) among the models of the table. Published scores of the other models:
-`upstream/results/*.csv` of the FETS code, covariate models with ECMWF weather ("nwp").
+**Hardware and software.** One laptop: Intel Core i9-13900H (14 cores, 20 threads),
+62 GB RAM, Linux 6.18 (Manjaro); no GPU. credentia 0.16.2 (9740cd24) as a prebuilt binary,
+used only through its command line (`credentia fit`, `predict`, `run`, `forecast report`);
+Python 3.11 only for data handling and scoring: gift-eval with gluonts 0.15.1, fev 0.10.0.
+The forecast calls run 8 to 16 at a time, one thread each (`common/credentia_cli.py`).
 
-Speed on one CPU core (DE load, horizon 192, measured with the credentia library):
-0.09 / 0.27 / 1.19 s per window for contexts 672 / 2,000 / 8,000; Chronos-2 on the same CPU
-16.8 / 55.1 / 180.1 s (one thread) and 15.8 / 19.8 / 71.1 s (20 threads); FETS reports about
-0.16 s on a GPU. The whole benchmark through the command line, with all BART training, took
-88 minutes with 16 CLI calls in parallel on a 20-core CPU.
+**Protocol** (GIFT-Eval and fev-bench; FETS in `fets/README.md`):
 
-## The model
+1. **The benchmarks' own windows, metrics and aggregation.** gift-eval's `Dataset` with
+   gluonts' `evaluate_forecasts` (MASE, CRPS), fev's `Task.evaluation_summary` (SQL,
+   MASE) and the fev repo's leaderboard code; checked by reproducing the published
+   seasonal naive (`gift-eval/scripts/gift.py`, `fev-bench/scripts/check.py`).
+2. **Validation windows only for development.** GIFT-Eval: the last min(5, test windows)
+   windows before each series' first test window, a fixed sample of 30 per
+   configuration (seed 0). fev-bench: each task's own definition with min(3, test
+   windows) windows moved back so the last horizon ends at or before the first test
+   cutoff (checked for all 100 tasks). The model structure, periods, harmonics and the
+   per-configuration and per-task choices (BART on/off, transform, interval width) were
+   all decided there.
+3. **Freeze, then one test run.** The choices were committed (1db6b8b,
+   `*/runs/validation_choices.json`) before any test window was forecast; each test set
+   was then forecast once. The GIFT-Eval test run was interrupted once by a data-path
+   problem (a window with no data before credentia's hold-out): fixed without touching
+   the model or using test scores, the finished configurations kept
+   (`ledger/iterations.md`).
+4. **Other models: published scores only.** GIFT-Eval: 177 models of
+   `SalesforceAIResearch/gift-eval/results` (commit 40124b1); fev-bench: 58 models of
+   `autogluon/fev/benchmarks/fev_bench/results` (commit 926e5a1). No other model was run.
 
-Per forecast window:
+## Costs
 
-1. **BART** (Bayesian additive regression trees, credentia's `bart(..)` formula term,
-   100 trees, Gibbs sampling) maps calendar (time of day, weekday, holiday) and weather
-   (temperature, heating and cooling degrees, global and direct radiation, hub-height
-   wind and its square and capped cube, averaged over the dataset's GPS points; or the
-   dataset's own weather columns) to the standardized target. It is retrained per series
-   and forecast shift on up to a year of history that ends at the shift's earliest
-   forecast origin. The hourly Open-Meteo weather is interpolated linearly to 15 minutes.
-2. A **structural state-space model** on the BART residuals: slow local level, AR(1),
-   stochastic daily Fourier seasonality and, for contexts of two weeks or more, weekly
-   Fourier seasonality. Its noise variances are learned by variational message passing,
-   and each window is forecast by the exact Kalman smoother.
-3. **Forecast** = BART at the horizon's weather and calendar + forecast residual; the
-   variances add. Gaussian 0.1 / 0.5 / 0.9 quantiles; the predictive mean is the point
-   forecast.
+Everything spent from the request to the final tables, measured as it happened
+(`ledger/runs.csv`: wall and CPU time of every run, from the operating system's
+accounting of the run and all its credentia processes; `ledger/tokens.py`: every model
+call in the Claude Code transcripts, subagents included, each message once):
 
-Per series and context, chosen on validation windows before the evaluation block: the
-data transform (identity or `ln(y + 0.1 ȳ)`), the AR coefficient (0.9 to 0.995), a
-time-of-day scaling of the spread, and a width factor for the intervals.
+| | GIFT-Eval | fev-bench | Total |
+|---|---|---|---|
+| Development iterations (validation windows only) | 8 | 3 | 11 |
+| Development runs (of which ended by an error or stopped) | 17 (8) | 8 (5) | 25 |
+| CPU time, development | 14.8 h | 76.0 h | 90.8 h |
+| CPU time, test run | 107.1 h | 42.9 h | 150.0 h |
+| Wall time, development | 1.7 h | 7.2 h | 8.9 h |
+| Wall time, test run | 14.7 h | 4.9 h | 19.6 h |
 
-## Protocol
+Of the development CPU time, 69.6 h went into runs that ended with an error (5.0 h
+GIFT-Eval, 64.6 h fev-bench, mostly an out-of-memory kill on M5's 30k series); their
+finished configurations and tasks were kept, so it is not all lost work. The GIFT-Eval
+test run's 107.1 h include 31.6 h of the first attempt, whose 12 configurations were kept.
 
-- Windows exactly as in FETS: 35 shifts (5,500 to 1,001 steps before the end, every 132),
-  contexts 672 / 2,000 / 8,000, horizons 96 / 192 / 288. Checked: our seasonal-naive NRMSE
-  equals the published baseline value on all 8,820 matched windows.
-- Weather as the published models received it: upstream's `apply_gps_weather` per window
-  (historical forecast in the context, the ECMWF run available at the forecast origin in
-  the horizon).
-- **No model selection on evaluation data.** Every design choice was tested on a
-  development split whose horizons end before the evaluation block (shifts 8,100 to
-  6,000), then frozen; the evaluation windows were forecast once.
-- The comparison is paired: every model is scored on the same windows.
-- Category: rolling retraining. The trained FETS baselines (XGBoost, random forest,
-  fine-tuned Chronos-2) were trained once; the zero-shot models are not trained at all.
+**LLM tokens** (Claude Opus 5.5 in Claude Code; both benchmarks were developed in one
+interleaved session, so they are not split; until this README):
 
-## Limitations
+| | Tokens |
+|---|---|
+| Model calls | 286 |
+| Output tokens | 194k (45k of them thinking) |
+| Input tokens, total | 96.9M |
+| of which cache reads | 92.9M |
+| of which cache writes | 4.0M |
+| of which uncached | < 1k |
 
-- 28 of the 54 FETS series are public; the rest (CAISO, Netztransparenz, 50Hertz,
-  Bayernwerk) could not be tested.
-- Behind Chronos-2 on country load (DE, FR), offshore wind (its GPS points are on land),
-  several solar series and the Energy Forecasting Competition wind park. Probabilistic
-  scores (nCRPS) rank lower than point accuracy.
-- The Energy Forecasting Competition series' location is not published; none is needed.
+Almost all input is the conversation re-read from the prompt cache on each call; the
+work that took tokens was writing the drivers and checks, reading results and fixing
+the runs. The FETS model's own development predates this ledger (`fets/README.md`).
 
-## Reproducing
+## Where credentia has an advantage, and where not
 
-No data or forecasts are in this repo (size, and the non-commercial licences of some series).
+Per configuration and task: credentia's rank among all published models (GIFT-Eval by
+CRPS, 178 models; fev-bench by SQL, 59 models) and its error relative to Chronos-2's
+(< 1: better). Tables: `gift-eval/results/ranks_by_config.csv`,
+`fev-bench/results/ranks_by_task.csv` (`scripts/analysis.py`).
 
-1. `git clone https://github.com/smAIL-WS/Energy_Benchmark_TSFM_pub upstream`; download both
-   FETS releases into `data/published/` (with `Weather_OpenMeteo/` from v2).
-2. Python with polars, numpy, pyyaml: `scripts/prepare.py`, `scripts/match.py`,
-   `scripts/export.py`, `scripts/prepare_weather.py`, `scripts/locations.py`.
-3. The `credentia` binary (0.16.2 or later) at `cli/bin/credentia` or in env `CREDENTIA`,
-   then `scripts/run_benchmark.sh` (about 90 minutes with `JOBS=16`).
-4. It scores the run with the FETS metrics (`scripts/score.py`, `scripts/winloss.py`) and
-   ranks it against every published model (`scripts/rank_tables.py`, the tables above);
-   `results/scores_credentia.parquet` holds the per-window scores of the run reported here.
-5. Optional: `scripts/chronos2_reproduce.py` reruns Chronos-2 through the FETS code for
-   chosen windows (its NRMSE matched the published one within 1% in 83 of 84 windows).
+**At or near the top: known future drivers.** On fev-bench, the tasks with known
+covariates that matter (promotions, holidays, opening days, prices, weather, load
+forecasts): rohlik_orders_1W 6th of 59 (0.95 x Chronos-2), rossmann_1D 15th (0.91),
+m5_1W 24th (0.99), entsoe_1H 30th (0.98), epf_de and proenfo 36th-37th. Chronos-2 is
+beaten on 4 of the 100 tasks, all with covariates. The same as FETS (2nd of 17 with
+weather): where the drivers of the future are known, BART on them plus the state space
+competes with the foundation models. On GIFT-Eval (no covariates) the best are calm
+daily and weekly series: ett1/W 3rd of 178, kdd_cup_2018/D 13th; Sales the best domain.
 
-## How the command line runs the model
+**At the bottom:**
 
-`scripts/cli_run.py` drives the `credentia` command line, with Parquet in and out:
-`credentia fit` / `credentia predict` for BART (`yt ~ 1 + bart(..)`), and `credentia run` with
-the state-space models in `cli/*.cred` (level, AR(1) and Fourier components from
-`cli/statespace.cred`): `cli/learn*.cred` learns the variances, `cli/forecast*.cred` forecasts
-at them. The Python driver only cuts the windows, applies the transforms, makes the
-per-series validation choices and writes the quantiles. The one remaining step outside
-credentia is the one-step innovations for the time-of-day spread scaling (credentia issue
-#1106).
+| Where | Example | vs Chronos-2 | Likely reason |
+|---|---|---|---|
+| Trending, non-stationary series | uk_covid cumulative (rank 57/59), world_life_expectancy, us_consumption, fred_md; GIFT covid_deaths | 1.2-3.2x | no trend component: a random-walk level and a mean-reverting AR(1) cannot extrapolate growth (mostly still better than the naive) |
+| Very high frequency, period > 100 | 5- and 10-minute data: fev tasks with period > 100, GIFT 5T/10T (the lowest median ranks) | 1.3-1.7x on average | 6 harmonics are too few for daily profiles of 144-1440 steps; no weekly cycle (too slow in iteration 4) |
+| Hourly series without real drivers | jena_weather/H, electricity/H/short (173rd of 178) | 1.5-1.9x | BART has only the calendar |
+| Multivariate targets | 35 fev tasks | 1.47x (univariate: 1.25x) | each target forecast alone; the foundation models use the other series |
 
-The model was developed and frozen on the development split with a Rust harness on the
-credentia library (in this repo's git history). The command line gives the same forecasts:
-identical validation choices on every series, and identical scores except in 7 series at
-context 672, where the variance learning of `credentia run` stops after fewer iterations;
-there NRMSE differs by at most 0.005 per window, and no median or rank in the tables
-changes at the reported precision.
+Calendar-only BART did not pay off: on GIFT-Eval the configurations where validation
+chose BART did worse against Chronos-2 (1.30x) than those without (1.19x). A reading,
+not tested: choosing BART on 30 validation windows overfits when it only has the
+calendar.
+
+**Patterns for future projects:**
+
+1. **Known future covariates that explain the target: use BART + state space.**
+   Retail demand (promotions, prices, holidays), energy load and prices (weather, load
+   forecasts). It comes closest to the foundation models there and beats Chronos-2 on
+   some tasks (on all 30 covariate tasks: skill score 35.0% vs Chronos-2's 48.8%;
+   FETS: 2nd behind Chronos-2), on a CPU, without pretraining, with interpretable parts
+   (BART's effects, the state's components).
+2. **No covariates: start from a foundation model** (Chronos-2, TiRex). The Bayesian
+   model then earns its place by interpretability, calibrated uncertainty, or as one
+   expert in `credentia forecast`'s calibrated combination.
+3. **Before using it, close the gaps found here**, each as a candidate chosen on
+   validation: a damped trend (`statespace.cred` has `damped_trend`) for macro,
+   epidemic and cumulative series; more harmonics or a cheap weekly term for 5-15
+   minute data; a BART pooled across series for panels and multivariate targets; a
+   stricter rule for switching BART on (a margin over no-BART on enough windows).
+4. **A quick test of fit for a new data set:** how much of the variance do known
+   future covariates explain? Much: this model. Mostly trend, or high-frequency data
+   without drivers: a trend component or a foundation model.
+
+## Layout
+
+```
+fets/        FETS: data preparation, the CLI driver, scores, ranking tables
+gift-eval/   GIFT-Eval: windows and scoring (gift.py), drivers, leaderboard
+fev-bench/   fev-bench: validation tasks, drivers, checks, leaderboard
+common/      the CLI calls (credentia_cli.py), the BART + state-space model (bartss.py),
+             the .cred models
+ledger/      tokens (tokens.py), CPU and wall time per run (runs.csv, run.py, dev.sh),
+             every development iteration (iterations.md)
+bin/         the credentia binary (not committed)
+```
+
+No data, forecasts or other models' predictions are committed (size, and the licences of
+some series); each benchmark's README says how to fetch them.
