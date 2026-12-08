@@ -1,0 +1,202 @@
+"""The global LightGBM forecaster in DuckDB (anofox_ml, anofox_forecast): one model per panel.
+
+A panel is given as two long tables with one dense row per series and step:
+  train  the history before the split's first cutoff (y known up to each series' last row)
+  fc     the forecast windows: per window and series (uid = '<window>|<series>') the context with y
+         and the H future steps with y NaN (their timestamps and known covariates)
+columns uid, t (position since the series' start), ts, y, and the covariates c0, c1, ...
+
+features.sql builds the rows (series, origin T, h) of both, train.sql fits, calibrates and predicts;
+compose() turns the predictions into the 9 quantiles 0.1 .. 0.9.
+"""
+from __future__ import annotations
+
+import json
+import math
+import time
+from pathlib import Path
+
+import duckdb
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+EXT = ROOT / ".duckdb_ext"
+SQL = ROOT / "sql"
+GROUPS = ["base", "lags", "roll", "seas", "int", "trend", "cal", "cov", "tsf"]
+QUANTILES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+
+# Fixed settings (the template's hyperparameters; row caps and windows decided before any run)
+R_MAIN = 150_000      # sampled training rows with origins before c - H (expected)
+R_CAL = 50_000        # sampled calibration rows, origins in [c - H, c) (expected)
+H_SAMPLE = 64         # horizons per training origin (all h at forecast time)
+MAX_TREES = 500
+TRAIN_TOTAL = 10_000_000  # training history: per series the last max(TRAIN_TOTAL / series, ...) steps
+FALLBACK_TREES = 100  # without room for an inner validation (fewer than 50 rows)
+FIRST_TREES = 250     # the inner model's first try; refitted with MAX_TREES when its best count > FIRST_TREES - 100
+PARAMS = {"learning_rate": 0.05, "num_leaves": 63, "n_jobs": 16, "seed": 0}
+
+
+def _sql(name: str, section: str | None = None) -> str:
+    """An SQL file (or its section from '-- @<section>' to the next '-- @') without its comment lines
+    (they name the {placeholders})."""
+    out, cur = [], None
+    for line in (SQL / name).read_text().splitlines():
+        if line.startswith("-- @"):
+            cur = line[4:].strip()
+        elif not line.lstrip().startswith("--") and (section is None or cur == section):
+            out.append(line)
+    return "\n".join(out)
+
+
+def connect(threads: int = 16, memory: str = "40GB") -> duckdb.DuckDBPyConnection:
+    con = duckdb.connect(config={"extension_directory": str(EXT)})
+    con.execute(f"LOAD anofox_ml; LOAD anofox_forecast; SET threads={threads}; SET memory_limit='{memory}'; "
+                "SET anofox_ml_max_fit_values = 2000000000; SET preserve_insertion_order = false; SET enable_progress_bar = false;")
+    return con
+
+
+def windows(p: int) -> dict:
+    p = max(int(p), 1)
+    w_mid = min(max(p, 6), 1000)
+    w_long = min(max(3 * p, 24), 2000)
+    return dict(p=p, w_mid=w_mid, w_long=w_long, m=p if p > 1 else 1, K=max(6, min(p, 24)),
+                W_ts=min(max(2 * p, 32), 256))
+
+
+def cap_history(train: pd.DataFrame, p: int, H: int) -> pd.DataFrame:
+    """The most recent steps of each series' training history, at most about TRAIN_TOTAL rows in all
+    (binds only for very large panels, e.g. fev's m5_1D: 30k series x 1,900 days); at least enough
+    for the features of a few origins. Positions t stay absolute (since the series' start)."""
+    n = train["uid"].nunique()
+    w = windows(p)
+    keep = max(math.ceil(TRAIN_TOTAL / max(n, 1)), 2 * w["w_long"] + 4 * w["p"] + 2 * H + 10)
+    last = train.groupby("uid", sort=False)["t"].transform("max")
+    return train[train["t"] > last - keep].reset_index(drop=True)
+
+
+def _panel(con, df: pd.DataFrame, ncov: int):
+    con.register("_df", df)
+    covs = "".join(f", c{j}::DOUBLE c{j}" for j in range(ncov))
+    con.execute(f"CREATE OR REPLACE TEMP TABLE panel AS SELECT uid::VARCHAR uid, t::BIGINT t, ts::TIMESTAMP ts, "
+                f"CASE WHEN isfinite(y) THEN y END::DOUBLE y{covs} FROM _df")
+    con.unregister("_df")
+    con.execute("CREATE OR REPLACE TEMP TABLE cut AS SELECT uid, max(t) c FROM panel WHERE y IS NOT NULL GROUP BY uid")
+
+
+def build(con, train: pd.DataFrame, fc: pd.DataFrame, p: int, H: int, ncov: int, groups: list[str]) -> dict:
+    """Feature tables trx (training rows) and fcx (forecast rows)."""
+    w = windows(p)
+    sql = _sql("features.sql")
+    lags = ", ".join(f"lag(y, {k}) OVER (PARTITION BY uid ORDER BY t)" for k in range(1, w["K"] + 1))
+    if w["p"] > 1:
+        seas = "[s1.y / o.s, s2.y / o.s, list_avg([s1.y, s2.y, s3.y, s4.y]) / o.s]"
+        joins = "\n  ".join(
+            f"LEFT JOIN hist s{k} ON s{k}.uid = r.uid AND s{k}.t = r.t + r.h - ((r.h + {w['p']} - 1) // {w['p']} + {k - 1}) * {w['p']}"
+            for k in range(1, 5))
+    else:
+        seas, joins = "[]::DOUBLE[]", ""
+    info = {}
+    for mode, df in (("train", train), ("fc", fc)):
+        t0 = time.time()
+        _panel(con, df, ncov)
+        po = pc = ph = 1_000_000
+        if mode == "train":
+            c = con.execute("SELECT c FROM cut").fetchnumpy()["c"].astype(float)
+            hs = min(1.0, H_SAMPLE / H)
+            n_main = float(np.clip(c - H - 2, 0, None).sum()) * H * hs
+            n_cal = float(np.minimum(c - 2, H).clip(0).sum()) * (H + 1) / 2 * hs
+            po = int(1e6 * min(1.0, R_MAIN / max(n_main, 1)))
+            pc = int(1e6 * min(1.0, R_CAL / max(n_cal, 1)))
+            ph = int(1e6 * hs)
+            info.update(rate_main=po / 1e6, rate_cal=pc / 1e6, rate_h=ph / 1e6)
+        q = sql.format(mode=mode, H=H, out="trx" if mode == "train" else "fcx", lags=lags, seasonal=seas,
+                       seasonal_joins=joins, cov=", ".join(f"yt.c{j}" for j in range(ncov)),
+                       use_tsf="true" if "tsf" in groups else "false", po=po, pc=pc, ph=ph,
+                       w_mid1=w["w_mid"] - 1, w_long1=w["w_long"] - 1, w_prev=w["w_mid"],
+                       w_prev2=2 * w["w_mid"] - 1, m=w["m"], W_ts=w["W_ts"])
+        con.execute(q)
+        info[f"{mode}_rows"] = con.execute(f"SELECT count(*) FROM {'trx' if mode == 'train' else 'fcx'}").fetchone()[0]
+        info[f"{mode}_s"] = round(time.time() - t0, 1)
+    info["nonneg"] = bool(con.execute("SELECT coalesce(min(ytarget), 0) >= 0 FROM trx").fetchone()[0])
+    info["zero_share"] = float(con.execute("SELECT coalesce(avg((ytarget = 0)::INT), 0) FROM trx").fetchone()[0])
+    return info
+
+
+def objective(info: dict) -> dict:
+    """Documented rule: Tweedie (variance power 1.2, the template's) only for non-negative training
+    targets with at least 10% zeros (intermittent); else L2 on y / s."""
+    if info["nonneg"] and info["zero_share"] >= 0.10:
+        return {"objective": {"Tweedie": {"variance_power": 1.2}}}
+    return {"objective": "Regression"}
+
+
+def fit(con, groups: list[str], H: int, info: dict, max_trees: int = MAX_TREES) -> dict:
+    x = f"g_{groups[0]}"
+    for g in groups[1:]:
+        x = f"list_concat({x}, g_{g})"
+    nb = min(H, 8)
+    params = json.dumps({**PARAMS, **objective(info)})[1:-1]
+    t0 = time.time()
+    n_inner, n_cal = con.execute("SELECT count(*) FILTER (WHERE is_inner), count(*) FILTER (WHERE is_cal) FROM trx").fetchone()
+    if n_cal < 20:
+        raise ValueError(f"too few rows for the calibration ({n_cal})")
+    obj = objective(info)["objective"]
+    if obj == "Regression":
+        loss = "(stages[k] - ytarget) ^ 2"
+    else:  # Tweedie deviance, variance power r
+        r = obj["Tweedie"]["variance_power"]
+        mu = "greatest(stages[k], 1e-9)"
+        loss = (f"2 * (power(ytarget, {2 - r}) / {(1 - r) * (2 - r)} - ytarget * power({mu}, {1 - r}) / {1 - r}"
+                f" + power({mu}, {2 - r}) / {2 - r})")
+    fmt = dict(x=x, params=params, H=H, nb=nb, loss=loss)
+    con.execute(_sql("train.sql", None).split("CREATE OR REPLACE TEMP TABLE m_val")[0].format(**fmt))
+    if n_inner >= 50:
+        for n_val in (FIRST_TREES, max_trees):
+            con.execute(_sql("train.sql", "inner").format(n_val=n_val, inner="is_inner", **fmt))
+            best = con.execute("SELECT getvariable('best')").fetchone()[0]
+            if best <= n_val - 100:
+                break
+    else:
+        # Documented fallback (series too short for an inner validation): 100 trees, and the
+        # band from the in-sample residuals of a model on every training row (too narrow).
+        con.execute(_sql("train.sql", "inner").format(n_val=FALLBACK_TREES, inner="true", **fmt))
+        con.execute(f"SET VARIABLE best = {FALLBACK_TREES}")
+        best = FALLBACK_TREES
+    con.execute(_sql("train.sql", "final").format(**fmt))
+    qt = {int(b): np.array(q) for b, q in con.execute("SELECT b, q FROM qt").fetchall()}
+    qf = con.execute("SELECT uid, h, s, d, pred FROM qf").df()
+    return {"qf": qf, "qt": qt, "best": int(best), "nb": nb, "inner_rows": int(n_inner), "fit_s": round(time.time() - t0, 1),
+            "train_rows": int(con.execute("SELECT count(*) FROM tr").fetchone()[0])}
+
+
+def compose(res: dict, H: int, nonneg: bool) -> pd.DataFrame:
+    """(uid, h, q0.1 .. q0.9): s * (pred + d * (residual quantile - residual median) of the h bucket):
+    the median is the model's prediction, the calibration gives the widths only (a median shift
+    learnt on the last H steps before the cutoff carries that period's level change into the
+    forecast). Buckets without calibration rows take the nearest bucket's quantiles."""
+    qf, qt, nb = res["qf"], res["qt"], res["nb"]
+    have = np.array(sorted(qt))
+    b = np.minimum(nb, np.ceil(nb * qf["h"].to_numpy() / H)).astype(int)
+    near = have[np.abs(have[None, :] - b[:, None]).argmin(1)]
+    Q = np.stack([qt[k] - qt[k][4] for k in near])
+    q = qf["s"].to_numpy()[:, None] * (qf["pred"].to_numpy()[:, None] + qf["d"].to_numpy()[:, None] * Q)
+    q = np.sort(q, axis=1)
+    if nonneg:
+        q = np.maximum(q, 0)
+    out = qf[["uid", "h"]].copy()
+    for j, a in enumerate(QUANTILES):
+        out[str(a)] = q[:, j]
+    return out
+
+
+def cube(out: pd.DataFrame, uids: list[str], H: int) -> np.ndarray:
+    """(len(uids), 9, H) in the order of uids; missing rows NaN."""
+    idx = {u: i for i, u in enumerate(uids)}
+    arr = np.full((len(uids), len(QUANTILES), H), np.nan)
+    i = out["uid"].map(idx).to_numpy()
+    ok = ~pd.isna(i)
+    i, h = i[ok].astype(int), out["h"].to_numpy()[ok] - 1
+    for j, a in enumerate(QUANTILES):
+        arr[i, j, h] = out[str(a)].to_numpy()[ok]
+    return arr

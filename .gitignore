@@ -21,3 +21,7 @@ fets/cli/work*/
 fets/fets-credentia/
 # Run logs (progress, warnings); the results are in */runs/
 */*.log
+# anofox_ml: extensions, intermediates, run logs
+anofox-ml/.duckdb_ext/
+anofox-ml/work/
+anofox-ml/**/*.log
