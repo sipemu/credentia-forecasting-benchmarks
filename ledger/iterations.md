@@ -228,3 +228,16 @@ wall, 1.9 CPU-hours. Position 52 of 60 by SQL win rate (19.4%), skill score 14.4
 (credentia 47th, 30.4%); MASE: 52nd, skill 3.1%. On the 30 covariate tasks 47th, skill 20.6%
 (credentia 35.0%). Validation predicted a skill of about 17% (SQL / naive 0.825).
 `anofox-ml/fev-bench/test_summaries.csv`, `leaderboard_*.csv`, `ranks_by_task.csv`.
+
+### aml-g1, aml-g2...: GIFT-Eval backward elimination (run `s1`, 97 configurations x 30 windows)
+
+Criterion: geometric mean over the 97 configurations of CRPS / seasonal naive (the point naive
+of `gift.py`, as credentia's validation). The cov group is empty on GIFT-Eval (no covariates).
+Round 1 (all groups 0.6990, MASE / naive 1.001): dropping int 0.6983, trend 0.6993,
+roll 0.7047, lags 0.7051, tsf 0.7072, cal 0.7164, seas 0.7906 (cov: the same as all groups);
+int dropped.
+Round 2 (without int, 0.6983): dropping trend 0.6991, roll 0.6999, lags 0.7025, tsf 0.7079,
+cal 0.7193, seas 0.7966: no removal improves. **GIFT-Eval frozen**: groups base, lags, roll,
+seas, trend, cal, tsf (`anofox-ml/gift-eval/frozen_choices.json`); validation CRPS / naive
+0.698, MASE / naive 1.019 (credentia's validation: 0.626 / 0.828). The point forecasts are no
+better than the seasonal naive on the validation windows; the CRPS gain is the bands'.

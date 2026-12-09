@@ -12,10 +12,10 @@ log to `ledger/runs.csv`); search aggregate `scripts/search.py`.
 | fev-bench search round 1, run `s1` | done, discarded (band unit bug, ledger aml-1) |
 | fev-bench band unit / loss weight tests (`band_d`, `band_s`, `w1`) | done (aml-2): d with fallback, weight s |
 | fev-bench backward elimination, run `s2`: round 1 (aml-3) dropped tsf (0.845 -> 0.840) | done |
-| fev-bench round 2 (aml-4, 7 candidates without tsf) | running |
-| fev-bench freeze (`fev-bench/frozen_choices.json`, commit) | - |
-| fev-bench test run (`runs/test`), leaderboard | - |
-| GIFT-Eval search, freeze, test, leaderboard | - |
+| fev-bench rounds 2-3 (aml-4, aml-5): dropped roll, then stop | done |
+| fev-bench frozen (ec8ba51), test run done (9472443) | done |
+| GIFT-Eval search run `s1`: round 1 dropped int (0.6990 -> 0.6983); round 2 (aml-g2) | running |
+| GIFT-Eval freeze, test, leaderboard | - |
 | FETS | - |
 | README, top-level README | - |
 
