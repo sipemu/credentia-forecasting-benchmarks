@@ -48,3 +48,4 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-09T09:14:22Z,fev-bench,aml-test,anofox_ml fev-bench test run (frozen groups ec8ba51),test,768.9,6220.9,502.8,0
 2026-12-09T09:28:04Z,gift-eval,aml-g1,"anofox_ml GIFT-Eval search round 1: all groups and each dropped (9 candidates; cov is empty), 97 configurations x 30 validation windows",validation,6438.1,58581.8,3432.5,0
 2026-12-09T11:16:09Z,gift-eval,aml-g2,"anofox_ml GIFT-Eval search round 2: without int, each further group dropped (6 candidates)",validation,3209.7,32523.7,2271.2,0
+2026-12-09T12:10:06Z,gift-eval,aml-gtest,anofox_ml GIFT-Eval test run (frozen groups ea3394a),test,1809.8,13626.7,782.0,0

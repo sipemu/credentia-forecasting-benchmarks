@@ -241,3 +241,12 @@ cal 0.7193, seas 0.7966: no removal improves. **GIFT-Eval frozen**: groups base,
 seas, trend, cal, tsf (`anofox-ml/gift-eval/frozen_choices.json`); validation CRPS / naive
 0.698, MASE / naive 1.019 (credentia's validation: 0.626 / 0.828). The point forecasts are no
 better than the seasonal naive on the validation windows; the CRPS gain is the bands'.
+
+### GIFT-Eval test run (single shot, aml-gtest)
+
+The frozen groups on the 97 configurations' 371,330 test windows, once (no failure, no restart):
+30 minutes wall, 4.0 CPU-hours. Position 151 of 179 by mean CRPS rank; MASE 1.039, CRPS 0.622
+relative to the seasonal naive (credentia 145th, 0.835 / 0.593). 2,058 windows (0.6%; kdd_cup
+and bitbrains) had a context with no observed value and took the seasonal naive (the driver's
+documented fill); the results CSV's per-configuration window count was written for the first
+forecast batch only and is corrected from the official counts (`windows_first_batch` keeps it).
