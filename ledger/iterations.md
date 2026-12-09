@@ -247,6 +247,7 @@ better than the seasonal naive on the validation windows; the CRPS gain is the b
 The frozen groups on the 97 configurations' 371,330 test windows, once (no failure, no restart):
 30 minutes wall, 4.0 CPU-hours. Position 151 of 179 by mean CRPS rank; MASE 1.039, CRPS 0.622
 relative to the seasonal naive (credentia 145th, 0.835 / 0.593). 2,058 windows (0.6%; kdd_cup
-and bitbrains) had a context with no observed value and took the seasonal naive (the driver's
-documented fill); the results CSV's per-configuration window count was written for the first
+and bitbrains) had no observed value in the context tail the features read (at least the last
+1,100 steps) and took the seasonal naive (the driver's fill; fev-bench: 232 series-windows, 230
+of them gvar); the results CSV's per-configuration window count was written for the first
 forecast batch only and is corrected from the official counts (`windows_first_batch` keeps it).
