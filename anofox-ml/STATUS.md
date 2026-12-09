@@ -17,15 +17,6 @@ validation windows only"). Iterations: `../ledger/iterations.md` "anofox_ml v2";
 
 ## Stages
 
-| Stage | State |
-|---|---|
-| v2 code + fev smoke (`runs/v2smoke`) | done |
-| fev rounds A-C (`runs/v2a`, `v2b`, `v2c`), per-task weight with the naive (leave-one-window-out) | done |
-| fev frozen v2 (73df79f), test run (`runs/test_v2`, m5_1D resumed alone) | done: SQL skill 26.7%, 53 of 61 |
-| GIFT round A (`runs/v2a`: level/snaive + x2, 400k rows, blends, 3 folds) | running |
-| GIFT per-configuration weight, freeze, test | - |
-| FETS v2 (development split) | - |
-| README v2, top-level README | - |
-
-Settings of the v2 runs: env `ANOFOX_R_MAIN=400000 ANOFOX_R_CAL=100000` (recorded in the
-frozen files); `scripts/select_mix.py` chooses the per-task / per-configuration weight.
+All v2 stages done (branch `anofox-ml-v2`, not pushed): fev frozen 73df79f, test c0f807e;
+GIFT-Eval frozen a818847, test ae850e2; FETS frozen aa7548c, evaluation run; READMEs updated.
+Results: README "v2". Not committed: `*/runs/`, `../fets/results/scores_anofox_ml*.parquet`.

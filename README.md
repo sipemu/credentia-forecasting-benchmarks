@@ -23,15 +23,17 @@ single test run (on FETS too): one global direct multi-horizon LightGBM per task
 configuration or horizon, in the style of a production demand-forecasting pipeline, built in
 DuckDB with the anofox_ml extension (`anofox-ml/README.md`).
 
-| Benchmark | anofox_ml | Position | credentia's position |
+| Benchmark | anofox_ml v1 | v2 (second entry) | credentia's position |
 |---|---|---|---|
-| FETS | NRMSE 0.554, nCRPS 0.672 (medians) | 11 of 11 (all series), 16 of 18 (with weather) | 2, 2 |
-| GIFT-Eval | MASE 1.039, CRPS 0.622 | 151 of 179 | 145 |
-| fev-bench | SQL skill score 14.4% | 52 of 60 | 47 |
+| FETS | NRMSE 0.554, nCRPS 0.672; 11 of 11 (all series), 16 of 18 (with weather) | 0.524, 0.644; 10 of 12, 12 of 19 | 2, 2 |
+| GIFT-Eval | MASE 1.039, CRPS 0.622; 151 of 179 | 1.023, 0.638; 159 of 180 | 145 |
+| fev-bench | SQL skill 14.4%; 52 of 60 | 26.7%; 53 of 61 (MASE skill 17.8%) | 47 |
 
+v2 was developed after v1's test results were known; all v2 choices were made on validation
+windows only, and each test set was forecast once more (`anofox-ml/README.md`, "v2").
 It ranks below credentia on all three, near the classical statistical baselines; its point
 forecasts are weaker than the seasonal naive's on GIFT-Eval (MASE above 1), while its
-conformal bands keep its CRPS close to credentia's. It is cheap to test: 6.2 CPU-hours for the
+conformal bands keep its CRPS close to credentia's. v1 is cheap to test: 6.2 CPU-hours for the
 three test runs (credentia: 150 on GIFT-Eval and fev-bench), 76 CPU-hours of development,
 mostly the feature-group search.
 

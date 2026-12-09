@@ -355,3 +355,16 @@ origin fix and 400,000 + 100,000 rows 0.706; + x2, covd 0.713; snaive target + x
 tree (up to 1,000 trees) **0.693**; the same with the snaive target 0.723; 15 leaves, 100 per
 leaf, 60% features 0.707; L1 0.731. No blend with the naive on FETS (not implemented in the
 FETS driver). **FETS v2 frozen** (`anofox-ml/fets/frozen_choices_v2.json`).
+
+### FETS v2 evaluation run (single shot, v2-ftest)
+
+The frozen v2 on the 8,820 evaluation windows (30 series forecast), once: 5 minutes wall, 0.7
+CPU-hours. All 28 series: median NRMSE 0.524, nCRPS 0.644, mean rank 7.14, 10th of 12 (v1
+0.554 / 0.672, 12th in the same table); the 17 series with weather: 0.427 / 0.671, 12th of 19
+(v1 17th), ahead of the trained XGBoost and random-forest baselines.
+
+## anofox_ml v2: summary
+
+fev-bench: SQL skill 26.7% (v1 14.4%), MASE skill 17.8% (v1 3.1%), win rate unchanged (53rd
+of 61). GIFT-Eval: CRPS 0.638 (v1 0.622), worse; MASE 1.023 (1.039). FETS: better (10th of 12,
+12th of 19 with weather). Costs: development 32.7 CPU-hours, test runs 9.6 CPU-hours.
