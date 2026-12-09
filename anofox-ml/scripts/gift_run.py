@@ -94,6 +94,16 @@ def fc_panel(cfg: gift.Config, p: int, series: dict, first: dict, idx: range):
     return fc, order
 
 
+def fold_score(cfg: gift.Config, q: np.ndarray, f: int) -> dict:
+    """gift.py's scores on the windows i with i % 3 == f."""
+    pairs, idx = cfg.pairs, [i for i in range(len(cfg.pairs)) if i % 3 == f]
+    try:
+        cfg.pairs = [pairs[i] for i in idx]
+        return cfg.score(q[idx])
+    finally:
+        cfg.pairs = pairs
+
+
 def naive_fill(q: np.ndarray, cfg: gift.Config, nq: np.ndarray) -> tuple[np.ndarray, int]:
     """Windows without a model forecast: the seasonal naive (gift.py's)."""
     miss = ~np.isfinite(q).all(axis=(1, 2))
@@ -138,7 +148,11 @@ def run_config(name, term, ckey, split, sample, candidates, threads) -> list[dic
         # v2: mixed with the seasonal naive's quantiles (weight w on the model; see fev_run.py)
         ws = [opt.get("mix", {}).get(ckey, opt.get("mix_default", 1.0))] + list(opt.get("blends", []))
         for i, w in enumerate(ws):
-            sc = cfg.score(w * q + (1 - w) * nq)
+            qq = w * q + (1 - w) * nq
+            sc = cfg.score(qq)
+            if split == "validation":  # v2: scores on 3 folds of the windows, to check choices across them
+                sc.update({f"{m}_folds": json.dumps([fold_score(cfg, qq, f)[m] for f in range(3)]) for m in ("CRPS", "MASE")})
+                sc.update({f"{m}_snaive_folds": json.dumps([fold_score(cfg, nq, f)[m] for f in range(3)]) for m in ("CRPS", "MASE")})
             row = {"config": ckey, "candidate": key if i == 0 else f"{key}@{w}", "mix": w, "split": split,
                    "windows": len(cfg.pairs), "h": cfg.h, "period": p, **sc, "MASE_snaive": sn["MASE"],
                    "CRPS_snaive": sn["CRPS"], "best_trees": res["best"], "inner_rows": res["inner_rows"],

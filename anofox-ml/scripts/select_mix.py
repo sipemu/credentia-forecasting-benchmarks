@@ -14,11 +14,21 @@ import numpy as np
 import pandas as pd
 
 
-def per_window(path: str, key: str) -> dict:
-    """task -> (weights, array windows x weights of ratio to the naive)."""
+def per_window(path: str, key: str, bench: str = "fev") -> dict:
+    """task -> (weights, array windows x weights of ratio to the naive). GIFT-Eval: CRPS on 3 folds
+    of the 30 validation windows (gift_run.py) instead of single windows."""
     d = pd.read_csv(path)
-    d = d[d["candidate"].astype(str).str.startswith(key)]
+    d = d[d["candidate"].astype(str).str.split("@").str[0] == key]
     out = {}
+    if bench == "gift":
+        for cfg, g in d.groupby("config"):
+            num = np.array([json.loads(v) for v in g["CRPS_folds"]], dtype=float)
+            den = np.array(json.loads(g["CRPS_snaive_folds"].iloc[0]), dtype=float)
+            ws = list(g["mix"].astype(float)) + [0.0]
+            r = np.vstack([num / den, np.ones(len(den))]).T
+            if np.isfinite(r).all() and (r > 0).all():
+                out[cfg] = (ws, r)
+        return out
     for task, g in d.groupby("task_name"):
         sql = [json.loads(v) for v in g["SQL_windows"]]
         crit = "SQL" if all(np.isfinite(np.array(x, dtype=float)).all() for x in sql) else "WQL"
@@ -66,7 +76,7 @@ if __name__ == "__main__":
     ap.add_argument("--rule", default=None)
     ap.add_argument("--w-global", type=float, default=None)
     a = ap.parse_args()
-    pw = per_window(a.path, a.key)
+    pw = per_window(a.path, a.key, a.bench)
     ws0 = next(iter(pw.values()))[0]
     for wg in ws0:
         print(f"global weight {wg}:", {k: tuple(round(x, 4) for x in v) for k, v in rules(pw, wg).items()})

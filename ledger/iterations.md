@@ -316,3 +316,13 @@ per-task choice holds across windows. Rule: per task the weight with the lowest 
 over its validation windows; with one or no validation window 0.75. Weights: 1 in 35 tasks,
 0.75 in 28, 0.5 in 18, 0.25 in 5, 0 (the seasonal naive) in 14. **fev-bench v2 frozen**
 (`anofox-ml/fev-bench/frozen_choices_v2.json`, `mix_v2.json`).
+
+### fev-bench v2 test run (single shot, v2-test)
+
+The frozen v2 on the 100 tasks' test windows, once. One technical interruption: m5_1D's worker
+process died without a Python error (four workers in parallel; the pool then waited forever);
+the run was stopped, the 99 finished tasks kept, m5_1D run alone (one worker), no change to
+the model. 3.5 CPU-hours, 32 minutes wall. SQL skill score 26.7%
+(v1 14.4%), win rate 19.7%, position 53 of 61 (v1 52nd; credentia 47th, 30.4%); MASE skill
+17.8%, 50th (v1 3.1%; credentia 17.3%). `anofox-ml/fev-bench/test_summaries_v2.csv`,
+`leaderboard_*_v2.csv`.
