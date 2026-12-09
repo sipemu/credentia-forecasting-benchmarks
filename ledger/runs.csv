@@ -60,3 +60,5 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-09T16:12:54Z,fev-bench,v2-3,"anofox_ml v2 round C: level target + x2, 400k+100k rows, blends 0.75/0.5/0.25 with per-window scores (for the per-task weight rule)",validation,1091.4,10337.5,678.3,0
 2026-12-09T16:31:48Z,fev-bench,v2-test,anofox_ml v2 fev-bench test run (frozen 73df79f),test,1853.0,11436.6,800.4,143
 2026-12-09T17:02:46Z,fev-bench,v2-test,"anofox_ml v2 fev-bench test run, resumed for m5_1D alone (its worker died without a Python error in the first run; one worker)",test,93.4,368.2,53.7,0
+2026-12-09T17:14:21Z,gift-eval,v2-g1,"anofox_ml v2 GIFT round A: level/snaive targets + x2, 400k+100k rows, blends with the seasonal naive, 3 folds of windows",validation,1995.2,24894.7,1195.2,0
+2026-12-09T17:47:57Z,gift-eval,v2-g1,"anofox_ml v2 GIFT round A, resumed for the configurations that failed on an empty fold (fewer than 3 windows)",validation,4.2,9.8,3.9,0

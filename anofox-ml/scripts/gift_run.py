@@ -97,6 +97,8 @@ def fc_panel(cfg: gift.Config, p: int, series: dict, first: dict, idx: range):
 def fold_score(cfg: gift.Config, q: np.ndarray, f: int) -> dict:
     """gift.py's scores on the windows i with i % 3 == f."""
     pairs, idx = cfg.pairs, [i for i in range(len(cfg.pairs)) if i % 3 == f]
+    if not idx:  # fewer than 3 windows
+        return {"CRPS": float("nan"), "MASE": float("nan")}
     try:
         cfg.pairs = [pairs[i] for i in idx]
         return cfg.score(q[idx])

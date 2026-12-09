@@ -326,3 +326,14 @@ the model. 3.5 CPU-hours, 32 minutes wall. SQL skill score 26.7%
 (v1 14.4%), win rate 19.7%, position 53 of 61 (v1 52nd; credentia 47th, 30.4%); MASE skill
 17.8%, 50th (v1 3.1%; credentia 17.3%). `anofox-ml/fev-bench/test_summaries_v2.csv`,
 `leaderboard_*_v2.csv`.
+
+### v2-g1: GIFT-Eval round A; GIFT-Eval v2 frozen
+
+v1's groups + x2, 400,000 + 100,000 rows, the 30 validation windows scored also on 3 folds
+(windows i mod 3) to check choices across them; one restart for configurations with fewer than
+3 windows (an empty fold made the scoring fail; fixed, no model change). CRPS / naive (MASE /
+naive): level target 0.703 (1.063), snaive target 0.696 (0.999; v1 0.698 / 1.019); a fixed
+weight 0.75 on the model 0.713 (0.992). Per configuration the weight on the model, chosen on
+two folds and scored on the third: 0.707 (fold-mean scale; model alone 0.735, global 0.75
+0.742). Rule: the best weight per configuration where it beats 0.75 in every fold, else 0.75.
+**GIFT-Eval v2 frozen** (`anofox-ml/gift-eval/frozen_choices_v2.json`, `mix_v2.json`).
