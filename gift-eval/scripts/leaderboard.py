@@ -7,7 +7,9 @@ the rank is the mean over configurations of the model's rank by CRPS.
 Models without all 97 configurations are left out; `testdata_leakage` and
 `model_type` are reported from each model's config.json.
 
-Usage: leaderboard.py [runs/<name>/scores.csv] [--out results/leaderboard.csv]
+Usage: leaderboard.py [runs/<name>/scores.csv] [--extra name=path ...] [--out results/leaderboard.csv]
+(--extra: more own models, e.g. anofox_ml=../anofox-ml/gift-eval/runs/test/results.csv; a file with
+columns config, MASE, CRPS)
 """
 import argparse
 import json
@@ -54,6 +56,7 @@ def table(all_: pl.DataFrame) -> pl.DataFrame:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scores", nargs="?")
+    ap.add_argument("--extra", action="append", default=[], help="name=path of another own model's scores")
     ap.add_argument("--out", default=str(HERE / "results" / "leaderboard.csv"))
     a = ap.parse_args()
     all_ = published()
@@ -62,6 +65,11 @@ def main():
         all_ = pl.concat([all_, s.with_columns(pl.lit("credentia").alias("model"), pl.lit("statistical (Bayesian)")
                                                .alias("model_type"), pl.lit("No").alias("testdata_leakage"))],
                          how="diagonal_relaxed")
+    for e in a.extra:
+        name, path = e.split("=", 1)
+        s = pl.read_csv(path).select(pl.col("config").alias("dataset"), "MASE", "CRPS")
+        all_ = pl.concat([all_, s.with_columns(pl.lit(name).alias("model"), pl.lit("own run").alias("model_type"),
+                                               pl.lit("No").alias("testdata_leakage"))], how="diagonal_relaxed")
     t = table(all_).with_row_index("position", offset=1)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     t.write_csv(a.out)

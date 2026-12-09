@@ -16,6 +16,25 @@ used seven times during development, and its costs were not recorded (see
 [FETS was built differently](#fets-was-built-differently)). Its result is not
 comparable with the single-shot results of GIFT-Eval and fev-bench.
 
+## A second model: anofox_ml (global LightGBM)
+
+Run later under the same protocol, with every choice frozen on validation windows before a
+single test run (on FETS too): one global direct multi-horizon LightGBM per task,
+configuration or horizon, in the style of a production demand-forecasting pipeline, built in
+DuckDB with the anofox_ml extension (`anofox-ml/README.md`).
+
+| Benchmark | anofox_ml | Position | credentia's position |
+|---|---|---|---|
+| FETS | NRMSE 0.554, nCRPS 0.672 (medians) | 11 of 11 (all series), 16 of 18 (with weather) | 2, 2 |
+| GIFT-Eval | MASE 1.039, CRPS 0.622 | 151 of 179 | 145 |
+| fev-bench | SQL skill score 14.4% | 52 of 60 | 47 |
+
+It ranks below credentia on all three, near the classical statistical baselines; its point
+forecasts are weaker than the seasonal naive's on GIFT-Eval (MASE above 1), while its
+conformal bands keep its CRPS close to credentia's. It is cheap to test: 6.2 CPU-hours for the
+three test runs (credentia: 150 on GIFT-Eval and fev-bench), 76 CPU-hours of development,
+mostly the feature-group search.
+
 ## One model
 
 The model was first built for FETS (`fets/`); GIFT-Eval and fev-bench use the same

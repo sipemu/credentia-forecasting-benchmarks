@@ -27,3 +27,30 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-03T08:14:04Z,gift-eval,test,"test run, frozen choices (single shot)",test,9705.5,113292.7,318.2,1
 2026-12-03T10:55:50Z,fev-bench,test,"test run, frozen choices (single shot)",test,17666.4,152885.7,1378.7,0
 2026-12-03T10:57:22Z,gift-eval,test,test run resumed after the fallback fix (configs 13..97; 1..12 kept),test,43259.7,271202.4,870.5,0
+2026-12-08T23:40:22Z,fev-bench,aml-0,"anofox_ml smoke: 5 tasks, full vs base+lags",validation,188.6,912.2,31.6,0
+2026-12-08T23:44:50Z,fev-bench,aml-0,"anofox_ml smoke 2: refactored origin filter, short-series fallback",validation,121.8,240.3,22.0,0
+2026-12-08T23:47:12Z,fev-bench,aml-0,anofox_ml smoke 3: tree count by the objective's loss,validation,106.1,442.6,26.8,0
+2026-12-08T23:51:00Z,gift-eval,aml-0,anofox_ml smoke: 2 configurations,validation,72.7,147.0,4.5,0
+2026-12-08T23:56:40Z,fets,aml-0,"anofox_ml smoke: dev split, h=96, two candidates",validation,305.4,564.1,12.1,0
+2026-12-08T23:49:30Z,fev-bench,aml-1,"anofox_ml search round 1 (9 candidates), stopped after ~18 min to test the horizon sampling first; killed with its ledger wrapper, CPU estimated from the workers (~1.6 cores each)",validation,1080,6900,0,-15
+2026-12-09T00:03:20Z,fev-bench,aml-1b,"anofox_ml horizon sampling test: 64 horizons per training origin, 8 tasks, all groups",validation,130.0,886.9,33.4,0
+2026-12-09T00:05:30Z,fev-bench,aml-1b,"anofox_ml horizon sampling test: 8 horizons per training origin, 8 tasks, all groups",validation,172.1,1168.0,32.3,0
+2026-12-09T00:08:31Z,fev-bench,aml-1,"anofox_ml search round 1 (resumed): all groups and each group dropped (9 candidates), 100 tasks",validation,4149.9,39790.7,2689.7,0
+2026-12-09T05:50:36Z,fev-bench,aml-2,"anofox_ml band unit: residuals / d (fixed fallback), all groups, 100 tasks",validation,681.6,6293.2,500.0,0
+2026-12-09T06:01:58Z,fev-bench,aml-2,"anofox_ml band unit: residuals in units of s (the template), all groups, 100 tasks",validation,615.1,5848.1,416.9,0
+2026-12-09T06:12:41Z,fev-bench,aml-2,"anofox_ml loss weight 1 instead of s, all groups, 100 tasks",validation,581.3,5443.1,384.2,0
+2026-12-09T06:22:31Z,fev-bench,aml-3,"anofox_ml search round 1 again (fixed band unit): each group dropped (8 candidates; all groups from aml-2), 100 tasks",validation,3038.3,34230.3,2534.1,0
+2026-12-09T07:13:34Z,fev-bench,aml-4,"anofox_ml search round 2: without tsf, each further group dropped (7 candidates), 100 tasks",validation,3080.3,26872.9,2049.1,0
+2026-12-09T08:05:15Z,fev-bench,aml-5,"anofox_ml search round 3: without tsf and roll, each further group dropped (6 candidates), 100 tasks",validation,4086.1,24386.6,1042.1,0
+2026-12-09T09:15:07Z,gift-eval,aml-0,anofox_ml GIFT batch check (batch 3000),validation,48.2,74.2,4.8,0
+2026-12-09T09:15:55Z,gift-eval,aml-0,anofox_ml GIFT batch check (batch 7),validation,47.0,87.9,4.2,0
+2026-12-09T09:16:49Z,gift-eval,aml-0,anofox_ml GIFT batch check (repeat),validation,41.0,78.1,4.5,0
+2026-12-09T09:14:22Z,fev-bench,aml-test,anofox_ml fev-bench test run (frozen groups ec8ba51),test,768.9,6220.9,502.8,0
+2026-12-09T09:28:04Z,gift-eval,aml-g1,"anofox_ml GIFT-Eval search round 1: all groups and each dropped (9 candidates; cov is empty), 97 configurations x 30 validation windows",validation,6438.1,58581.8,3432.5,0
+2026-12-09T11:16:09Z,gift-eval,aml-g2,"anofox_ml GIFT-Eval search round 2: without int, each further group dropped (6 candidates)",validation,3209.7,32523.7,2271.2,0
+2026-12-09T12:10:06Z,gift-eval,aml-gtest,anofox_ml GIFT-Eval test run (frozen groups ea3394a),test,1809.8,13626.7,782.0,0
+2026-12-09T12:42:07Z,fets,aml-f1,"anofox_ml FETS dev: all groups, series index as covariate = 0",validation,81.2,580.6,81.6,0
+2026-12-09T12:43:28Z,fets,aml-f1,"anofox_ml FETS dev: all groups, series index as covariate = 1",validation,103.1,766.5,105.7,0
+2026-12-09T12:45:19Z,fets,aml-f2,anofox_ml FETS dev search round 1: each group dropped (8 candidates),validation,767.2,4935.7,753.9,0
+2026-12-09T12:58:33Z,fets,aml-f3,"anofox_ml FETS dev search round 2: each group of [""base"",""lags"",""roll"",""seas"",""trend"",""cal"",""cov"",""tsf""] dropped",validation,681.7,4572.7,821.0,0
+2026-12-09T13:19:07Z,fets,aml-ftest,"anofox_ml FETS evaluation run (frozen groups 80e374d), 35 shifts x 9 settings x 30 series",test,173.5,943.1,148.1,0

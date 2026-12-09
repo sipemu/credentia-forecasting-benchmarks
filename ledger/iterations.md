@@ -164,3 +164,110 @@ resumed at configuration 13 (8 processes, the fev-bench test run alongside).
 - fev-bench: position 47 of 59 by win rate on SQL, skill score 30.4%
   (validation predicted about 33%); on the 30 tasks with covariates 42 of 59,
   skill 35.0%. 42.9 CPU-hours.
+
+# anofox_ml
+
+A second model, run under the same protocol: one global LightGBM per fev-bench task, GIFT-Eval
+configuration and FETS horizon, built with the anofox_ml DuckDB extension
+(`anofox-ml/`, its README has the method). Its runs are the rows of `runs.csv` with
+iteration `aml-*`. Development on the validation windows (FETS: its development split) only;
+the feature groups are chosen by backward elimination on the benchmark's validation aggregate,
+frozen in `anofox-ml/<benchmark>/frozen_choices.json`, then one test run.
+
+### aml-0: smoke tests (fev 5 tasks, GIFT 2 configurations, FETS h = 96)
+
+Pipeline checks. Fixes made there, before any search: SQL keyword clash (`target`), the band's
+median shift (the conformal median of the last H steps before the cutoff moved ETT_1D's
+forecasts by a level change: the band is now centred on the model's prediction), the tree count
+chosen by the fit's own loss (the template's MAE picked 10 trees on M5, where MAE favours zero
+forecasts), 18 of the 116 ts_features (the template's list; anofox_ml's tree time grows with
+the feature count: 116 made a fit 4x slower), the inner model fitted with 250 trees and refitted
+with 500 only when the best count is above 150, and a fallback for series too short for an
+inner validation (100 trees, in-sample band). FETS smoke: far behind credentia on the
+weather-driven series (wind onshore NRMSE 0.60 vs 0.22 on the same development windows);
+to be looked at on FETS' development split.
+
+### aml-1b: horizons per training origin (8 fev tasks, all groups)
+
+Each training origin contributes at most 64 sampled horizons (all at forecast time). With 8
+horizons per origin (8x more origins in the same row budget) the validation SQL / naive was
+worse (geometric mean 0.769 vs 0.662; redset_15T 6.05 vs 1.94): 64 kept.
+
+### aml-1: search round 1 (all groups, and each of the 8 removable groups dropped; 100 tasks)
+
+Geometric mean over the 100 tasks of SQL / seasonal naive (WQL where SQL is undefined on the
+validation windows): 1.005 with all groups, 1.007 to 1.061 with one dropped. The aggregate was
+driven by a band failure, not by the features: tasks scored far worse than the naive on SQL
+but not on MASE (uci_air_quality_1H SQL ratio 31.8 with MASE ratio 0.70; SZ_TAXI_1H 14.6 vs
+0.88; hospital, australian_tourism, favorita_stores_1M 11-15). The band's unit d (mean absolute
+seasonal difference, scaled) fell back to 1e-3 where the context was too short for a seasonal
+difference or had gaps, which inflated the normalised calibration residuals a thousandfold.
+Round 1 discarded.
+
+### aml-2: band unit and loss weight (all groups, 100 tasks each)
+
+- d with a fallback (|first difference|, else 0.1 of the level) and a floor of 0.01: 0.845.
+- residuals in units of s instead (the template's band): 0.909. d kept (better on 67 of 100).
+- loss weight 1 instead of s: 1.133 (MASE 1.264 vs 0.951). The template's weight s kept.
+
+### aml-3 to aml-5: fev-bench backward elimination (run `s2`, 100 tasks each)
+
+Criterion: geometric mean over the 100 tasks of SQL / seasonal naive on the validation windows
+(WQL where SQL is undefined). Round 1 (from all nine groups, 0.845): dropping tsf 0.840, the
+others 0.845-0.890. Round 2 (without tsf): dropping roll 0.825, the others 0.840-0.882.
+Round 3 (without tsf and roll): no removal improves (lags 0.827, seas 0.865, int 0.840,
+trend 0.861, cal 0.861, cov 0.903). **fev-bench frozen**: groups base, lags, seas, int, trend,
+cal, cov (`anofox-ml/fev-bench/frozen_choices.json`, `search_log.csv`); validation SQL / naive
+0.825, MASE / naive 0.917 (credentia's validation: 0.665). The test windows are forecast once
+by `fev_run.py --split test --choices anofox-ml/fev-bench/frozen_choices.json`.
+
+### fev-bench test run (single shot, aml-test)
+
+The frozen groups on the 100 tasks' test windows, once (no failure, no restart): 12.8 minutes
+wall, 1.9 CPU-hours. Position 52 of 60 by SQL win rate (19.4%), skill score 14.4%
+(credentia 47th, 30.4%); MASE: 52nd, skill 3.1%. On the 30 covariate tasks 47th, skill 20.6%
+(credentia 35.0%). Validation predicted a skill of about 17% (SQL / naive 0.825).
+`anofox-ml/fev-bench/test_summaries.csv`, `leaderboard_*.csv`, `ranks_by_task.csv`.
+
+### aml-g1, aml-g2...: GIFT-Eval backward elimination (run `s1`, 97 configurations x 30 windows)
+
+Criterion: geometric mean over the 97 configurations of CRPS / seasonal naive (the point naive
+of `gift.py`, as credentia's validation). The cov group is empty on GIFT-Eval (no covariates).
+Round 1 (all groups 0.6990, MASE / naive 1.001): dropping int 0.6983, trend 0.6993,
+roll 0.7047, lags 0.7051, tsf 0.7072, cal 0.7164, seas 0.7906 (cov: the same as all groups);
+int dropped.
+Round 2 (without int, 0.6983): dropping trend 0.6991, roll 0.6999, lags 0.7025, tsf 0.7079,
+cal 0.7193, seas 0.7966: no removal improves. **GIFT-Eval frozen**: groups base, lags, roll,
+seas, trend, cal, tsf (`anofox-ml/gift-eval/frozen_choices.json`); validation CRPS / naive
+0.698, MASE / naive 1.019 (credentia's validation: 0.626 / 0.828). The point forecasts are no
+better than the seasonal naive on the validation windows; the CRPS gain is the bands'.
+
+### GIFT-Eval test run (single shot, aml-gtest)
+
+The frozen groups on the 97 configurations' 371,330 test windows, once (no failure, no restart):
+30 minutes wall, 4.0 CPU-hours. Position 151 of 179 by mean CRPS rank; MASE 1.039, CRPS 0.622
+relative to the seasonal naive (credentia 145th, 0.835 / 0.593). 2,058 windows (0.6%; kdd_cup
+and bitbrains) had no observed value in the context tail the features read (at least the last
+1,100 steps) and took the seasonal naive (the driver's fill; fev-bench: 232 series-windows, 230
+of them gvar); the results CSV's per-configuration window count was written for the first
+forecast batch only and is corrected from the official counts (`windows_first_batch` keeps it).
+
+### aml-f1 to aml-f3: FETS development split (shifts 8100, 7400, 6700, 6000)
+
+One model per horizon over the 30 exported series (development: training history before
+each series' first development origin, hourly historical-forecast weather in context and
+horizon). Criterion: geometric mean over the 1,008 development windows of the 28 scored series
+of NRMSE / seasonal naive NRMSE (FETS ranks by NRMSE). With all groups 0.769; the series'
+index as one more covariate (the 30 series are unrelated, without it a tree cannot tell them
+apart) 0.734, kept. Backward elimination: round 1 dropped int (0.718; the others 0.723-0.829),
+round 2 no removal improves (lags 0.723, roll 0.724, trend 0.741, cal 0.763, ...).
+**FETS frozen**: groups base, lags, roll, seas, trend, cal, cov (weather, holiday flag, series
+index), tsf (`anofox-ml/fets/frozen_choices.json`). Unlike credentia's FETS result, the
+evaluation windows are forecast once.
+
+### FETS evaluation run (single shot, aml-ftest)
+
+The frozen groups on the 35 evaluation shifts x 9 settings x 30 series, once: 3 minutes wall,
+0.3 CPU-hours. All 28 series: median NRMSE 0.554, nCRPS 0.672, mean rank 7.17, last of the 11
+models with results on every series (credentia 2nd, 0.425 / 0.483 / 5.00); the 17 series with
+weather: 16th of 18. `anofox-ml/fets/rank_table_*.csv`, `eval_scores.csv`.

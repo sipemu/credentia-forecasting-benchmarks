@@ -1,7 +1,7 @@
 """Score credentia forecasts with the upstream FETS metrics and compare
 against the published per-window results on the same windows.
 
-Usage: score.py forecasts.csv [label]
+Usage: [FETS_MODEL=name] score.py forecasts.csv [label]
 """
 import json, sys
 from pathlib import Path
@@ -12,6 +12,8 @@ S, Q = 96, [0.1, 0.5, 0.9]
 # point forecast column: "q0.5" (median) or "mean" (predictive mean)
 import os
 POINT = os.environ.get("FETS_POINT", "mean")
+# the model name in the scores (another own model: FETS_MODEL=anofox_ml)
+MODEL = os.environ.get("FETS_MODEL", "credentia")
 
 def ql(y, p, q):  # upstream _quantile_loss, vectorized
     e = y - p
@@ -53,7 +55,7 @@ def score(path):
     return pl.DataFrame(rows)
 
 def main():
-    r = score(sys.argv[1]).with_columns(pl.lit("credentia").alias("model"))
+    r = score(sys.argv[1]).with_columns(pl.lit(MODEL).alias("model"))
     label = sys.argv[2] if len(sys.argv) > 2 else Path(sys.argv[1]).stem
     r.write_parquet(ROOT / "results" / f"scores_{label}.parquet")
     up = pl.read_parquet(ROOT / "upstream_results_main.parquet").filter(pl.col("mode") != "univariate")
@@ -80,7 +82,7 @@ def print_paired(r, j):
         models = jj["model"].unique().to_list()
         nper = jj.group_by(w).agg(pl.col("model").n_unique().alias("k"))
         common = nper.filter(pl.col("k") == len(models)).select(w)
-        cr = r.join(common, on=w).select(pl.lit("credentia").alias("model"), "NRMSE", "nCRPS")
+        cr = r.join(common, on=w).select(pl.lit(MODEL).alias("model"), "NRMSE", "nCRPS")
         up = jj.join(common, on=w).select("model", pl.col("NRMSE_up").alias("NRMSE"), pl.col("nCRPS_up").alias("nCRPS"))
         tab = (pl.concat([cr, up]).group_by("model")
                .agg(pl.len().alias("windows"), pl.col("NRMSE").median().alias("median_NRMSE"),
@@ -89,7 +91,7 @@ def print_paired(r, j):
         print(tab)
         out.append(tab.with_columns(pl.lit(grp).alias("group")))
         if weather is None:
-            both = pl.concat([r.join(common, on=w).select(w + ["data_class", pl.lit("credentia").alias("model"), "NRMSE"]),
+            both = pl.concat([r.join(common, on=w).select(w + ["data_class", pl.lit(MODEL).alias("model"), "NRMSE"]),
                               jj.join(common, on=w).select(w + ["data_class", "model", pl.col("NRMSE_up").alias("NRMSE")])])
             by_class = both.group_by("data_class", "model").agg(pl.col("NRMSE").median()).pivot(on="model", index="data_class", values="NRMSE").sort("data_class")
             print("median NRMSE per data class:"); print(by_class)

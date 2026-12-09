@@ -1,0 +1,16 @@
+round,candidate,gmean_CRPS_vs_naive,gmean_MASE_vs_naive,configs
+1,base+lags+roll+seas+int+trend+cal+cov+tsf,0.69902,1.00107,97
+1,base+roll+seas+int+trend+cal+cov+tsf,0.70513,1.01407,97
+1,base+lags+seas+int+trend+cal+cov+tsf,0.7047,1.01116,97
+1,base+lags+roll+int+trend+cal+cov+tsf,0.79056,1.15804,97
+1,base+lags+roll+seas+trend+cal+cov+tsf,0.69825,1.01855,97
+1,base+lags+roll+seas+int+cal+cov+tsf,0.69928,1.00423,97
+1,base+lags+roll+seas+int+trend+cov+tsf,0.71645,1.02974,97
+1,base+lags+roll+seas+int+trend+cal+tsf,0.69902,1.00107,97
+1,base+lags+roll+seas+int+trend+cal+cov,0.70725,1.02627,97
+2,base+roll+seas+trend+cal+cov+tsf,0.70253,1.03096,97
+2,base+lags+seas+trend+cal+cov+tsf,0.69992,1.02371,97
+2,base+lags+roll+trend+cal+cov+tsf,0.7966,1.19862,97
+2,base+lags+roll+seas+cal+cov+tsf,0.69907,1.01055,97
+2,base+lags+roll+seas+trend+cov+tsf,0.71929,1.08988,97
+2,base+lags+roll+seas+trend+cal+cov,0.70785,1.04345,97
