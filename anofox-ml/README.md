@@ -186,6 +186,23 @@ were not counted separately for this model.
 
 ## Limitations
 
+**Why its fev-bench skill score is low despite a higher win rate than fev's own LightGBM
+and CatBoost baselines** (`fev-bench/ranks_by_task.csv`): it is worse than the seasonal
+naive on 23 of the 100 tasks, and a few of those fail badly, which the geometric mean
+behind the skill score punishes.
+
+| Task | SQL / seasonal naive | credentia | Likely cause |
+|---|---|---|---|
+| rossmann_1W | 224 | 0.58 | short weekly panel, no room for the inner validation: fallback tree count and too-narrow in-sample bands |
+| uk_covid_nation_1D/cumulative | 16.3 | 0.89 | cumulative, trending counts beyond the training range of y / s |
+| jena_weather_1D | 5.1 | 0.74 | period 1, multivariate weather targets |
+| redset_15T | 3.6 | 0.93 | bursty high-frequency series |
+| ecdc_ili, uk_covid_*_1W/cumulative, world_co2_emissions | 1.7-2.3 | 0.79-1.01 | trends and epidemic waves |
+
+rossmann_1W alone moves the geometric mean over all tasks from 0.816 to 0.863 (relative to
+the seasonal naive). By seasonality: the 29 tasks with period 1 (weekly, yearly, macro,
+epidemic data) average 1.34x the naive, the other 71 tasks 0.72x.
+
 - **Trend and level shifts**: the trees predict y / s within the range seen in training;
   trending series (cumulative counts, macro data, the fev tasks with period 1) are far worse
   than the naive (fev-bench: 1.34x the naive on those 29 tasks).
