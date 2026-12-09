@@ -346,3 +346,12 @@ seasonal naive: worse than v1 by CRPS (151st, 0.622) and slightly better by MASE
 validation gain (0.698 -> 0.696 for the model, a few percent more from the per-configuration
 weights) did not carry over to the test windows. `anofox-ml/gift-eval/test_scores_v2.csv`,
 `leaderboard_v2.csv`.
+
+### v2-f1, v2-f2: FETS development split; FETS v2 frozen
+
+NRMSE / naive over the 1,008 development windows (v1 frozen: 0.718): v1's groups with the
+origin fix and 400,000 + 100,000 rows 0.706; + x2, covd 0.713; snaive target + x2 0.698;
++ x2 with learning rate 0.03, 31 leaves, at least 50 rows per leaf, 80% of the features per
+tree (up to 1,000 trees) **0.693**; the same with the snaive target 0.723; 15 leaves, 100 per
+leaf, 60% features 0.707; L1 0.731. No blend with the naive on FETS (not implemented in the
+FETS driver). **FETS v2 frozen** (`anofox-ml/fets/frozen_choices_v2.json`).
