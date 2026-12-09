@@ -1,0 +1,33 @@
+{
+ "groups": [
+  "base",
+  "lags",
+  "roll",
+  "seas",
+  "trend",
+  "cal",
+  "cov",
+  "tsf"
+ ],
+ "series_id_covariate": true,
+ "criterion": "geometric mean over the development windows of the 28 scored series (4 shifts x 9 settings) of NRMSE / seasonal naive NRMSE",
+ "development_aggregate": 0.71824,
+ "search": "series index as a covariate chosen first (all groups: 0.769 -> 0.734); backward elimination: round 1 dropped int, round 2 no removal improved",
+ "fixed": {
+  "R_MAIN": 150000,
+  "R_CAL": 50000,
+  "H_SAMPLE": 64,
+  "MAX_TREES": 500,
+  "FIRST_TREES": 250,
+  "FALLBACK_TREES": 100,
+  "TRAIN_TOTAL": 10000000,
+  "PARAMS": {
+   "learning_rate": 0.05,
+   "num_leaves": 63,
+   "seed": 0
+  },
+  "band": "d",
+  "weight": "s",
+  "objective": "Tweedie 1.2 if targets >= 0 with >= 10% zeros, else L2"
+ }
+}

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -44,6 +45,9 @@ EXPORT = FETS / "export"
 SHIFTS = {"dev": [8100, 7400, 6700, 6000], "eval": list(range(5500, 1000, -132))}
 CTXS, HS = (672, 2000, 8000), (96, 192, 288)
 P_WINDOWS = 96  # window lengths of the features: one day of 15-minute rows
+SERIES: list[str] = []
+# the series' index as one more covariate (FETS' 30 series are unrelated; a development choice)
+SERIES_ID = os.environ.get("ANOFOX_FETS_ID", "0") == "1"
 KEEP = 1100     # forecast rows read at most this many context rows (features need < 1,000)
 
 
@@ -75,6 +79,8 @@ def frame(s, sid, uid, start, ctx, h, shift, cov_names, names, p, ts):
         for k, nm in enumerate(names):
             d[f"c{cov_names.index(nm)}"] = w[:, k]
     d[f"c{cov_names.index('holiday')}"] = s.holiday[start:start + n]
+    if "series_id" in cov_names:
+        d[f"c{cov_names.index('series_id')}"] = np.full(n, float(sorted(SERIES).index(sid)))
     return pd.DataFrame(d)
 
 
@@ -167,7 +173,8 @@ def main():
     for sid in ids:
         s = cli_run.Series(EXPORT, sid)
         sers[sid] = (s, weather_names(sid), s.spd(0, min(s.n, 5000)), local_ts(s))
-    cov_names = sorted({nm for v in sers.values() for nm in v[1]}) + ["holiday"]
+    SERIES[:] = ids
+    cov_names = sorted({nm for v in sers.values() for nm in v[1]}) + ["holiday"] + (["series_id"] if SERIES_ID else [])
     path = out / "results.csv"
     done = set(pd.read_csv(path)[["candidate", "horizon"]].itertuples(index=False, name=None)) if path.exists() else set()
     for h in [int(x) for x in a.hs.split(",")]:

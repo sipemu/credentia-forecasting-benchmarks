@@ -7,6 +7,7 @@ Only tasks with a finite value for every listed candidate count.
 
   search.py fev ../fev-bench/runs/s1/results.csv
   search.py gift ../gift-eval/runs/s1/results.csv
+  search.py fets ../fets/runs/s1/results.csv   (NRMSE / naive per window; gmean_mase is nCRPS)
 """
 import sys
 
@@ -22,6 +23,16 @@ def table(bench: str, path: str) -> pd.DataFrame:
         d["ratio"] = np.where(sql_ok, d["SQL"] / d["SQL_snaive"], d["WQL"] / d["WQL_snaive"])
         d["ratio_mase"] = d["MASE"] / d["MASE_snaive"]
         key = "task_name"
+    elif bench == "fets":  # per window NRMSE / seasonal naive's, the 28 scored series
+        import json
+        from pathlib import Path
+        man = json.load(open(Path(__file__).resolve().parents[2] / "fets" / "prepared" / "manifest.json"))
+        scored = {m["id"] for m in man if m.get("upstream_dataset")}
+        d = d[d["series"].isin(scored)].copy()
+        d["ratio"] = d["NRMSE"] / d["snaive_NRMSE"]
+        d["ratio_mase"] = d["nCRPS"]
+        d["config"] = d["series"] + "|" + d["context_length"].astype(str) + "|" + d["horizon"].astype(str) + "|" + d["shift"].astype(str)
+        key = "config"
     else:
         d["ratio"] = d["CRPS"] / d["CRPS_snaive"]
         d["ratio_mase"] = d["MASE"] / d["MASE_snaive"]

@@ -251,3 +251,16 @@ and bitbrains) had no observed value in the context tail the features read (at l
 1,100 steps) and took the seasonal naive (the driver's fill; fev-bench: 232 series-windows, 230
 of them gvar); the results CSV's per-configuration window count was written for the first
 forecast batch only and is corrected from the official counts (`windows_first_batch` keeps it).
+
+### aml-f1 to aml-f3: FETS development split (shifts 8100, 7400, 6700, 6000)
+
+One model per horizon over the 30 exported series (development: training history before
+each series' first development origin, hourly historical-forecast weather in context and
+horizon). Criterion: geometric mean over the 1,008 development windows of the 28 scored series
+of NRMSE / seasonal naive NRMSE (FETS ranks by NRMSE). With all groups 0.769; the series'
+index as one more covariate (the 30 series are unrelated, without it a tree cannot tell them
+apart) 0.734, kept. Backward elimination: round 1 dropped int (0.718; the others 0.723-0.829),
+round 2 no removal improves (lags 0.723, roll 0.724, trend 0.741, cal 0.763, ...).
+**FETS frozen**: groups base, lags, roll, seas, trend, cal, cov (weather, holiday flag, series
+index), tsf (`anofox-ml/fets/frozen_choices.json`). Unlike credentia's FETS result, the
+evaluation windows are forecast once.
