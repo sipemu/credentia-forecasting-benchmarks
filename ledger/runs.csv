@@ -66,3 +66,7 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-09T18:25:57Z,fets,v2-f1,"anofox_ml v2 FETS development: v1 groups (origin fix, 400k rows), + x2/covd, snaive target, hyperparameters 2, L1",validation,1067.4,8874.8,795.2,0
 2026-12-09T18:44:09Z,fets,v2-f2,anofox_ml v2 FETS development round 2: snaive target + hyperparameters 2; level + smaller trees (hp3),validation,501.9,4347.4,334.8,0
 2026-12-09T18:52:47Z,fets,v2-ftest,anofox_ml v2 FETS evaluation run (frozen),test,315.3,2351.8,203.2,0
+2026-12-09T18:42:00Z,gift-eval,v3-1,"anofox_ml v3 GIFT round 1 with 400k+100k rows, stopped after ~40 min (5 of 97 configurations; too slow for several rounds) together with its ledger wrapper; CPU estimated (4 workers x ~2.5 cores)",validation,2400,24000,0,-15
+2026-12-09T19:21:08Z,gift-eval,v3-1,"anofox_ml v3 GIFT round 1 (150k+50k rows for search speed): targets and objectives (7 candidates), 90 validation windows, post variants",validation,10726.3,86496.8,4290.6,0
+2026-12-09T23:27:42Z,gift-eval,v3-0,"anofox_ml v3 smoke: x3, all ts_features, direct quantiles (3 configurations)",validation,28.4,56.0,4.4,0
+2026-12-09T23:28:19Z,gift-eval,v3-0,"anofox_ml v3 smoke: x3, all ts_features, direct quantiles (3 configurations)",validation,509.4,2484.4,145.7,0

@@ -148,14 +148,22 @@ def run_config(name, term, ckey, split, sample, candidates, threads) -> list[dic
             orders += ob
         q, nfill = naive_fill(mlcore.cube(pd.concat(outs, ignore_index=True), orders, cfg.h), cfg, nq.copy())
         # v2: mixed with the seasonal naive's quantiles (weight w on the model; see fev_run.py)
-        ws = [opt.get("mix", {}).get(ckey, opt.get("mix_default", 1.0))] + list(opt.get("blends", []))
-        for i, w in enumerate(ws):
-            qq = w * q + (1 - w) * nq
+        # v3: post-processing variants (w, k): weight w on the model against the seasonal naive and a
+        # width factor k on the quantiles around the median; the first is the candidate itself
+        main = (opt.get("mix", {}).get(ckey, opt.get("mix_default", 1.0)),
+                opt.get("kappa", {}).get(ckey, opt.get("kappa_default", 1.0)))
+        ws = [main] + [(w, 1.0) for w in opt.get("blends", [])] + [tuple(v) for v in opt.get("post", [])]
+        for i, (w, kap) in enumerate(ws):
+            qm = q[:, 4:5, :]
+            qq = w * (qm + kap * (q - qm)) + (1 - w) * nq
+            if info["nonneg"]:
+                qq = np.maximum(qq, 0)
             sc = cfg.score(qq)
             if split == "validation":  # v2: scores on 3 folds of the windows, to check choices across them
                 sc.update({f"{m}_folds": json.dumps([fold_score(cfg, qq, f)[m] for f in range(3)]) for m in ("CRPS", "MASE")})
                 sc.update({f"{m}_snaive_folds": json.dumps([fold_score(cfg, nq, f)[m] for f in range(3)]) for m in ("CRPS", "MASE")})
-            row = {"config": ckey, "candidate": key if i == 0 else f"{key}@{w}", "mix": w, "split": split,
+            row = {"config": ckey, "candidate": key if i == 0 else (f"{key}@{w}" if kap == 1.0 else f"{key}@{w}k{kap}"),
+                   "mix": w, "kappa": kap, "split": split,
                    "windows": len(cfg.pairs), "h": cfg.h, "period": p, **sc, "MASE_snaive": sn["MASE"],
                    "CRPS_snaive": sn["CRPS"], "best_trees": res["best"], "inner_rows": res["inner_rows"],
                    "fit_s": res["fit_s"], "forecast_s": round(time.time() - t1, 1), "naive_filled": nfill, **info,

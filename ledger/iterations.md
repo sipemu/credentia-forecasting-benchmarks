@@ -368,3 +368,25 @@ CPU-hours. All 28 series: median NRMSE 0.524, nCRPS 0.644, mean rank 7.14, 10th 
 fev-bench: SQL skill 26.7% (v1 14.4%), MASE skill 17.8% (v1 3.1%), win rate unchanged (53rd
 of 61). GIFT-Eval: CRPS 0.638 (v1 0.622), worse; MASE 1.023 (1.039). FETS: better (10th of 12,
 12th of 19 with weather). Costs: development 32.7 CPU-hours, test runs 9.6 CPU-hours.
+
+# anofox_ml v3 (GIFT-Eval)
+
+v3, developed after v1's and v2's test results were known; all v3 choices on validation windows
+only. 90 sampled validation windows per configuration (gift.py's validation split; all where
+fewer), each also scored on 3 folds (window i mod 3) to reject choices that only fit noise.
+Aggregate: geometric mean over configurations of CRPS (and MASE) relative to the seasonal naive
+(`anofox-ml/scripts/gift_v3_eval.py`, overall, per frequency group, per fold). The search runs
+use 150,000 + 50,000 training rows for speed (a first round 1 with 400,000 + 100,000 rows was
+stopped after 40 minutes, 5 of 97 configurations: too slow for several rounds); the row count
+is a round of its own at the end. Runs `v3-*`.
+
+### v3-1: round 1, targets and objectives (7 candidates, v2's groups + x2)
+
+CRPS / naive (MASE / naive), stable in all 3 folds unless noted: snaive target with L1 0.704
+(0.851), with Huber 0.704 (0.888), level (v1's rule: L2, Tweedie on intermittent panels) 0.710
+(1.078), snaive L2 0.718 (1.056), last-value target 0.727, level L2 0.735, drift 1.094. Width
+factor 0.8 on the quantiles: -0.0003 to -0.003; blends with the naive: worse. Per frequency group:
+sub-hourly (36 configurations) level 0.694 vs snaive L1 0.729 (better in all folds); daily (15)
+snaive L1 0.601 vs level 0.626; hourly (31) snaive Huber 0.680 / L1 0.681 vs level 0.703;
+weekly-monthly (13) snaive L1 0.840 vs level 0.908; quarterly-yearly (2) snaive Huber 0.631.
+Next rounds: level target for the sub-hourly group, snaive target + L1 for the rest.

@@ -24,7 +24,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 EXT = ROOT / ".duckdb_ext"
 SQL = ROOT / "sql"
-GROUPS = ["base", "lags", "roll", "seas", "int", "trend", "cal", "cov", "tsf", "x2", "covd"]  # x2, covd: v2
+GROUPS = ["base", "lags", "roll", "seas", "int", "trend", "cal", "cov", "tsf", "x2", "covd", "x3", "tsfa"]  # x2, covd: v2; x3, tsfa: v3
 QUANTILES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 
 # Fixed settings (the template's hyperparameters; row caps and windows decided before any run)
@@ -117,10 +117,36 @@ def _fmt(p: int, H: int, ncov: int, groups: list[str], per_series_p: bool = Fals
         seas, bsn, fourier = "[]::DOUBLE[]", "NULL", "NULL, NULL, NULL, NULL"
     if ncov:
         joins += "\n  LEFT JOIN panel oc ON oc.uid = r.uid AND oc.t = r.t"
-    return dict(H=H, lags=lags, seasonal=seas, seasonal_joins=joins, cov=", ".join(f"yt.c{j}" for j in range(ncov)),
+    return dict(n_tsfa=116, phase="{phase}", H=H, lags=lags, seasonal=seas, seasonal_joins=joins, cov=", ".join(f"yt.c{j}" for j in range(ncov)),
                 covd=", ".join(f"yt.c{j} - oc.c{j}" for j in range(ncov)), bsn=bsn, fourier=fourier,
                 use_tsf="true" if "tsf" in groups else "false", w_mid1=w["w_mid"] - 1, w_long1=w["w_long"] - 1,
                 w_prev=w["w_mid"], w_prev2=2 * w["w_mid"] - 1, m=w["m"], W_ts=w["W_ts"], K=w["K"])
+
+
+def _profile(con, p: int) -> str:
+    """v3: the panel's seasonal profile from the training history (table prof: phase -> mean of
+    y / the series' mean |y|); returns the phase expression (of a timestamp {ts}). The phase
+    comes from the timestamp (series start at different times): epoch steps for fixed-step
+    frequencies, the month for monthly and quarterly data."""
+    p = max(int(p), 1)
+    step = con.execute("SELECT median(d) FROM (SELECT epoch(ts) - epoch(lag(ts) OVER (PARTITION BY uid ORDER BY t)) d "
+                       "FROM panel) WHERE d > 0").fetchone()[0] or 0
+    if p <= 1 or not step:
+        phase = "NULL::BIGINT"
+    elif step < 28 * 86400:
+        phase = f"(epoch({{ts}})::BIGINT // {int(round(step))}) % {p}"
+    else:
+        phase = f"((year({{ts}}) * 12 + month({{ts}}) - 1) // {max(1, 12 // p) if p <= 12 else 1}) % {p}"
+    con.execute(f"""CREATE OR REPLACE TEMP TABLE prof AS
+        SELECT {phase.format(ts='ts')} ph, avg(y / ss) v
+        FROM panel JOIN cut USING (uid) JOIN (SELECT uid, avg(abs(y)) ss FROM panel GROUP BY uid) USING (uid)
+        WHERE t <= c AND y IS NOT NULL AND ss > 0 GROUP BY 1""")
+    global _PHASE
+    _PHASE = phase
+    return phase
+
+
+_PHASE = "NULL::BIGINT"
 
 
 def build(con, train: pd.DataFrame, fc: pd.DataFrame, p: int, H: int, ncov: int, groups: list[str],
@@ -131,11 +157,13 @@ def build(con, train: pd.DataFrame, fc: pd.DataFrame, p: int, H: int, ncov: int,
     sql = _sql("features.sql")
     f = _fmt(p, H, ncov, groups, per_series_p)
     info = {}
+    phase = None
     for mode, df in (("train", train), ("fc", fc)):
         t0 = time.time()
         _panel(con, df, ncov, per_series_p)
         po = pc = ph = 1_000_000
         if mode == "train":
+            phase = _profile(con, p)
             c = con.execute("SELECT c FROM cut").fetchnumpy()["c"].astype(float)
             hs = min(1.0, H_SAMPLE / H)
             n_main = float(np.clip(c - H - 2, 0, None).sum()) * H * hs
@@ -144,7 +172,8 @@ def build(con, train: pd.DataFrame, fc: pd.DataFrame, p: int, H: int, ncov: int,
             pc = int(1e6 * min(1.0, R_CAL / max(n_cal, 1)))
             ph = int(1e6 * hs)
             info.update(rate_main=po / 1e6, rate_cal=pc / 1e6, rate_h=ph / 1e6)
-        con.execute(sql.format(mode=mode, out="trx" if mode == "train" else "fcx", po=po, pc=pc, ph=ph, **f))
+        con.execute(sql.format(mode=mode, out="trx" if mode == "train" else "fcx", po=po, pc=pc, ph=ph,
+                               **{**f, "phase": phase.format(ts="yt.ts")}))
         info[f"{mode}_rows"] = con.execute(f"SELECT count(*) FROM {'trx' if mode == 'train' else 'fcx'}").fetchone()[0]
         info[f"{mode}_s"] = round(time.time() - t0, 1)
     info["nonneg"] = bool(con.execute("SELECT coalesce(min(ytarget), 0) >= 0 FROM trx").fetchone()[0])
@@ -212,6 +241,13 @@ def fit(con, groups: list[str], H: int, info: dict, max_trees: int = MAX_TREES, 
     con.execute(_sql("train.sql", "final").format(**fmt))
     qt = {int(b): np.array(q) for b, q in con.execute("SELECT b, q FROM qt").fetchall()}
     qf = con.execute("SELECT uid, h, s, d, pred FROM qf").df()
+    if opt.get("qobj"):  # v3: direct quantile models for 0.1 and 0.9 (the median is the main fit)
+        for name, a in (("lo", 0.1), ("hi", 0.9)):
+            pq = json.dumps({**PARAMS, **opt.get("params", {}), "objective": {"Quantile": {"alpha": a}}})[1:-1]
+            con.execute(f"""CREATE OR REPLACE TEMP TABLE mq AS SELECT ml_fit_agg('LgbmRegressor', ytarget, x,
+                '{{{pq}, "n_estimators": {int(best)}}}', {fmt['weight']}) model FROM tr""")
+            v = con.execute("SELECT fx.uid, fx.h, fx.base + ml_predict(mq.model, fx.x) q FROM fx, mq").df()
+            qf = qf.merge(v.rename(columns={"q": name}), on=["uid", "h"])
     return {"qf": qf, "qt": qt, "best": int(best), "nb": nb, "inner_rows": int(n_inner), "tb": fmt["tb"], "fit_s": round(time.time() - t0, 1),
             "train_rows": int(con.execute("SELECT count(*) FROM tr").fetchone()[0])}
 
@@ -226,6 +262,19 @@ def compose(res: dict, H: int, nonneg: bool) -> pd.DataFrame:
     b = np.minimum(nb, np.ceil(nb * qf["h"].to_numpy() / H)).astype(int)
     near = have[np.abs(have[None, :] - b[:, None]).argmin(1)]
     Q = np.stack([qt[k] - qt[k][4] for k in near])
+    if "lo" in qf:  # v3 direct quantiles: 0.1 / 0.5 / 0.9 from the models, the rest by normal spacing
+        from statistics import NormalDist
+        z = np.array([NormalDist().inv_cdf(a) for a in QUANTILES])
+        med = qf["pred"].to_numpy()[:, None]
+        lo = np.minimum(qf["lo"].to_numpy()[:, None], med)
+        hi = np.maximum(qf["hi"].to_numpy()[:, None], med)
+        q = qf["s"].to_numpy()[:, None] * np.where(z < 0, med + z / z[0] * (lo - med), med + z / z[-1] * (hi - med))
+        if nonneg:
+            q = np.maximum(q, 0)
+        out = qf[["uid", "h"]].copy()
+        for j, a in enumerate(QUANTILES):
+            out[str(a)] = q[:, j]
+        return out
     unit = qf["d"].to_numpy()[:, None] if BAND == "d" else 1.0
     q = qf["s"].to_numpy()[:, None] * (qf["pred"].to_numpy()[:, None] + unit * Q)
     q = np.sort(q, axis=1)
@@ -254,7 +303,7 @@ def features_fc(con, fc: pd.DataFrame, p: int, H: int, ncov: int, groups: list[s
     same features.sql as build() (large test splits are forecast in batches)."""
     _panel(con, fc, ncov)
     con.execute(_sql("features.sql").format(mode="fc", out="fcx", po=1_000_000, pc=1_000_000, ph=1_000_000,
-                                            **_fmt(p, H, ncov, groups)))
+                                            **{**_fmt(p, H, ncov, groups), "phase": _PHASE.format(ts="yt.ts")}))
 
 
 def predict(con, groups: list[str], res: dict) -> dict:

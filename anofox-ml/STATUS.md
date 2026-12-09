@@ -20,3 +20,12 @@ validation windows only"). Iterations: `../ledger/iterations.md` "anofox_ml v2";
 All v2 stages done (branch `anofox-ml-v2`, not pushed): fev frozen 73df79f, test c0f807e;
 GIFT-Eval frozen a818847, test ae850e2; FETS frozen aa7548c, evaluation run; READMEs updated.
 Results: README "v2". Not committed: `*/runs/`, `../fets/results/scores_anofox_ml*.parquet`.
+
+## v3 (GIFT-Eval only; running)
+
+Thorough GIFT-Eval development: 90 validation windows per configuration (`--sample 90`), 3 folds
+(i mod 3), 400k+100k rows; post-processing variants per candidate (`opt.post`: [weight on the
+model vs the seasonal naive, width factor]); aggregate `scripts/gift_v3_eval.py` (overall, per
+frequency group, per fold). Rounds: 1 targets/objectives (`runs/v3r1`, `v3_round1.json`) ...
+Label: "v3, developed after v1's and v2's test results were known; all v3 choices on validation
+windows only". Freeze `gift-eval/frozen_choices_v3.json` before the one test run.
