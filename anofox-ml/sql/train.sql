@@ -11,11 +11,12 @@
 --   3. final fit with k trees on every training row; forecast = s * (pred + d * quantile)
 --      (composed in mlcore.py, which fills buckets without calibration rows from their neighbours)
 -- Python fills {x} (the feature groups' list_concat), {params} (JSON without n_estimators),
--- {n_val}, {H}, {nb} (horizon buckets).
+-- {n_val}, {H}, {nb} (horizon buckets), {tb} (v2: the baseline the target is taken relative to;
+-- 0 in v1).
 CREATE OR REPLACE TEMP TABLE tr AS
-  SELECT is_cal, is_inner, h, s, d, ytarget, list_transform({x}, v -> coalesce(v::DOUBLE, 'NaN'::DOUBLE)) x FROM trx;
+  SELECT is_cal, is_inner, h, s, d, ytarget - {tb} AS ytarget, list_transform({x}, v -> coalesce(v::DOUBLE, 'NaN'::DOUBLE)) x FROM trx;
 CREATE OR REPLACE TEMP TABLE fx AS
-  SELECT uid, h, s, d, list_transform({x}, v -> coalesce(v::DOUBLE, 'NaN'::DOUBLE)) x FROM fcx;
+  SELECT uid, h, s, d, {tb} AS base, list_transform({x}, v -> coalesce(v::DOUBLE, 'NaN'::DOUBLE)) x FROM fcx;
 
 -- @inner
 CREATE OR REPLACE TEMP TABLE m_val AS
@@ -36,4 +37,4 @@ CREATE OR REPLACE TEMP TABLE qt AS
 CREATE OR REPLACE TEMP TABLE m AS
   SELECT ml_fit_agg('LgbmRegressor', ytarget, x, '{{{params}, "n_estimators": ' || getvariable('best') || '}}', {weight}) model FROM tr;
 CREATE OR REPLACE TEMP TABLE qf AS
-  SELECT fx.uid, fx.h, fx.s, fx.d, ml_predict(m.model, fx.x) pred FROM fx, m;
+  SELECT fx.uid, fx.h, fx.s, fx.d, fx.base + ml_predict(m.model, fx.x) pred FROM fx, m;

@@ -36,6 +36,11 @@ import mlcore  # noqa: E402
 
 fev = R.fev
 OUT = HERE.parent / "fev-bench" / "runs"
+
+
+def METRICS(task):
+    from fev.metrics import get_metric
+    return [get_metric(m) for m in [task.eval_metric] + task.extra_metrics]
 AGE_CAP_CTX = 1100  # forecast contexts keep at least this many rows (features read at most ~2 * w_long)
 
 
@@ -58,6 +63,7 @@ def panels(task, wins):
         return d
 
     train = frame(past0)
+    train["ctx"] = True
     train["t"] = train.groupby("uid", sort=False).cumcount()
     train = mlcore.cap_history(train, task.seasonality, task.horizon)
     fcs, order = [], []
@@ -65,7 +71,9 @@ def panels(task, wins):
         past, future, _ = fev.convert_input_data(window, adapter="nixtla", as_univariate=True)
         p = frame(past, f"{k}|")
         p["t"] = p.groupby("uid", sort=False).cumcount()
+        p["ctx"] = True
         f = frame(future.assign(y=np.nan), f"{k}|")
+        f["ctx"] = False
         f["t"] = p.groupby("uid", sort=False)["t"].max().reindex(f["uid"]).to_numpy() + f.groupby("uid", sort=False).cumcount() + 1
         p = p[p["t"] > p.groupby("uid", sort=False)["t"].transform("max") - keep]
         fcs.append(pd.concat([p, f], ignore_index=True))
@@ -90,7 +98,7 @@ def run_task(task, candidates: list[list[str]], tag: str, threads: int = 16) -> 
     train, fc, cov, order = panels(task, wins)
     con = mlcore.connect(threads=threads, memory="10GB")
     mlcore.PARAMS["n_jobs"] = threads
-    allg = sorted({g for c in candidates for g in c}, key=mlcore.GROUPS.index)
+    allg = sorted({g for c in candidates for g in mlcore.parse(c)[1]}, key=mlcore.GROUPS.index)
     info = mlcore.build(con, train, fc, task.seasonality, task.horizon, len(cov), allg)
     info["build_total_s"] = round(time.time() - t0, 1)
     naive = []
@@ -98,34 +106,54 @@ def run_task(task, candidates: list[list[str]], tag: str, threads: int = 16) -> 
         nq = R.seasonal_naive(ctx, task.horizon, task.seasonality)
         naive.append(R.to_predictions(nq, nq[:, 4, :], window, task.quantile_levels))
     ref = task.evaluation_summary(naive, model_name="seasonal_naive_point")
+    ref_w = [win.compute_metrics(pr, METRICS(task), task.seasonality, task.quantile_levels)
+             for (win, _, _), pr in zip(order, naive)]
     rows, memo = [], {}
-    empty = {g for g in ("seas", "cov") if (g == "seas" and mlcore.windows(task.seasonality)["p"] <= 1)
-             or (g == "cov" and not cov)}
-    for cand in candidates:
-        cand = [g for g in mlcore.GROUPS if g in cand]
-        eff = tuple(g for g in cand if g not in empty)  # a group without columns here changes nothing
+    empty = {g for g in ("seas", "cov", "covd") if (g == "seas" and mlcore.windows(task.seasonality)["p"] <= 1)
+             or (g in ("cov", "covd") and not cov)}
+    for c in candidates:
+        key, cand, opt = mlcore.parse(c)
+        # a group without columns here changes nothing
+        eff = (tuple(g for g in cand if g not in empty), json.dumps(opt, sort_keys=True))
         if eff in memo:
-            rows.append({**memo[eff], "candidate": "+".join(cand), "same_as": memo[eff]["candidate"]})
+            rows.append({**memo[eff], "candidate": key, "same_as": memo[eff]["candidate"]})
             continue
         t1 = time.time()
-        res = mlcore.fit(con, cand, task.horizon, info)
+        res = mlcore.fit(con, list(eff[0]), task.horizon, info, opt=opt)
         out = mlcore.compose(res, task.horizon, info["nonneg"])
-        preds, nfill = [], 0
+        # v2: the model's quantiles mixed with the seasonal naive's, weight w on the model: w = 1
+        # (the model), the weights in opt["blends"] (scored as '<key>@<w>'), or the frozen per-task
+        # weight opt["mix"][task] (test)
+        ws = [opt.get("mix", {}).get(task.task_name, opt.get("mix_default", 1.0))] + list(opt.get("blends", []))
+        preds, nfill = {w: [] for w in ws}, 0
         for window, uids, ctx in order:
             q, nf = naive_fill(mlcore.cube(out, uids, task.horizon), ctx, task.horizon, task.seasonality)
+            nq = R.seasonal_naive(ctx, task.horizon, task.seasonality)
             nfill += nf
-            preds.append(R.to_predictions(q, q[:, 4, :], window, task.quantile_levels))
+            for w in ws:
+                qq = w * q + (1 - w) * nq
+                preds[w].append(R.to_predictions(qq, qq[:, 4, :], window, task.quantile_levels))
         secs = time.time() - t1
-        summ = task.evaluation_summary(preds, model_name="anofox_ml", training_time_s=info["build_total_s"],
-                                       inference_time_s=secs)
-        summ.update({"candidate": "+".join(cand), "SQL_snaive": ref["SQL"], "MASE_snaive": ref["MASE"],
-                     "WQL_snaive": ref["WQL"], "split": tag, "best_trees": res["best"], "fit_s": res["fit_s"],
-                     "naive_filled": nfill, "covariates": json.dumps(cov), **info,
-                     "objective": json.dumps(mlcore.objective(info)["objective"])})
-        print(json.dumps({k: summ[k] for k in ("task_name", "candidate", "SQL", "SQL_snaive", "MASE", "best_trees",
-                                               "fit_s", "train_rows")}), file=sys.stderr, flush=True)
-        rows.append(summ)
-        memo[eff] = summ
+        for i, w in enumerate(ws):
+            summ = task.evaluation_summary(preds[w], model_name="anofox_ml", training_time_s=info["build_total_s"],
+                                           inference_time_s=secs)
+            # per-window metrics (the summary is their mean): to check choices across windows
+            pw = [win.compute_metrics(pr, METRICS(task), task.seasonality, task.quantile_levels)
+                  for (win, _, _), pr in zip(order, preds[w])]
+            summ.update({"candidate": key if i == 0 else f"{key}@{w}", "mix": w,
+                         "SQL_windows": json.dumps([m.get("SQL") for m in pw]),
+                         "WQL_windows": json.dumps([m.get("WQL") for m in pw]), "SQL_snaive": ref["SQL"],
+                         "MASE_snaive": ref["MASE"], "WQL_snaive": ref["WQL"],
+                         "SQL_snaive_windows": json.dumps([m.get("SQL") for m in ref_w]),
+                         "WQL_snaive_windows": json.dumps([m.get("WQL") for m in ref_w]),
+                         "split": tag, "best_trees": res["best"],
+                         "fit_s": res["fit_s"], "naive_filled": nfill, "covariates": json.dumps(cov), **info,
+                         "objective": json.dumps(mlcore.objective(info)["objective"])})
+            print(json.dumps({k: summ[k] for k in ("task_name", "candidate", "SQL", "SQL_snaive", "MASE", "best_trees",
+                                                   "fit_s", "train_rows")}), file=sys.stderr, flush=True)
+            rows.append(summ)
+            if i == 0:
+                memo[eff] = summ
     con.close()
     return rows
 
@@ -155,7 +183,7 @@ def _one_task(task, todo, split, threads) -> list[dict]:
                 raise
             print(f"{task.task_name}: {v} validation windows: {e}", file=sys.stderr, flush=True)
     # no room for validation windows (rossmann_1W in credentia's run)
-    return [{"task_name": task.task_name, "candidate": "+".join(c), "SQL": None, "validation_windows": 0} for c in todo]
+    return [{"task_name": task.task_name, "candidate": c, "SQL": None, "validation_windows": 0} for c in [mlcore.parse(x)[0] for x in todo]]
 
 
 def main():
@@ -171,7 +199,8 @@ def main():
     if a.split == "test":
         if not a.choices:
             sys.exit("the test run needs the frozen choices")
-        candidates = [json.loads(Path(a.choices).read_text())["groups"]]
+        ch = json.loads(Path(a.choices).read_text())
+        candidates = [ch["candidate"] if "candidate" in ch else ch["groups"]]
     else:
         candidates = json.loads(a.candidates)
     out = OUT / a.name
@@ -189,7 +218,7 @@ def main():
     t0 = time.time()
     jobs = []
     for task in tasks:
-        todo = [c for c in candidates if (task.task_name, "+".join(g for g in mlcore.GROUPS if g in c)) not in done]
+        todo = [c for c in candidates if (task.task_name, mlcore.parse(c)[0]) not in done]
         if todo:
             jobs.append((task, todo, a.split, a.threads))
     with mp.get_context("spawn").Pool(a.workers, maxtasksperchild=1) as pool:

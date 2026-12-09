@@ -271,3 +271,48 @@ The frozen groups on the 35 evaluation shifts x 9 settings x 30 series, once: 3 
 0.3 CPU-hours. All 28 series: median NRMSE 0.554, nCRPS 0.672, mean rank 7.17, last of the 11
 models with results on every series (credentia 2nd, 0.425 / 0.483 / 5.00); the 17 series with
 weather: 16th of 18. `anofox-ml/fets/rank_table_*.csv`, `eval_scores.csv`.
+
+# anofox_ml v2
+
+Developed after v1's test results were known (trends, short panels, the band and origin
+defects); every v2 choice is made on the validation windows (FETS: the development split) and
+frozen in `anofox-ml/<benchmark>/frozen_choices_v2.json` before one new test run per benchmark.
+v1's results stay as they are. Runs: rows `v2-*` of `runs.csv`.
+
+### v2-0: smoke (6 fev tasks)
+
+New options: targets relative to the seasonal naive's, the last value's or a drift forecast;
+extra features (x2, covd); the forecast origin at the window's cutoff (v1 used the last observed
+step; gvar's empty contexts now get a forecast). uk_covid_nation_1D/cumulative stays far worse
+than the naive with any target (SQL / naive 8.0-10.0): its MASE scale is tiny next to the
+growth the trees extrapolate.
+
+### v2-1: fev round A (100 tasks, 6 candidates)
+
+Geometric mean of SQL / naive (validation): v1's groups 0.825 (with the origin fix); + x2, covd
+0.822; snaive target + x2 0.821; drift target 0.999; learning rate 0.03, 31 leaves, min 50
+rows per leaf, 80% features, up to 1,000 trees: 0.824 (level) / 0.828 (snaive). The model
+changes move the aggregate little; the losses sit in ~20 tasks far worse than the naive
+(uk_covid, redset, rossmann_1W, favorita_1M, ...). On these windows, falling back to the
+seasonal naive where the model is worse would give 0.70-0.71 (optimistic: chosen and scored on
+the same windows).
+
+### v2-2: fev round B (400,000 + 100,000 training rows; blends with the seasonal naive)
+
+More rows help a little: level target + x2 0.817 (0.822 with 150,000 + 50,000), snaive target
+0.821. A fixed blend of the model's quantiles with the seasonal naive's: weight 0.75 on the
+model 0.804, 0.5 0.833. Per task the best of the weights 1, 0.75, 0.5, 0 would give 0.683 on
+the same windows (optimistic); round C scores every window separately to check such choices
+by leaving one window out.
+
+### v2-3: fev round C (per-window scores) and the per-task weight; fev-bench v2 frozen
+
+Level target + x2 + covd, 400,000 + 100,000 rows, the model's quantiles mixed with the
+seasonal naive's at weights 1, 0.75, 0.5, 0.25, 0, every validation window scored on its own.
+Mean over windows of the ratio to the naive (geometric mean over tasks; a different average
+than the rounds above): model 0.892, a global weight 0.75 0.859, the per-task best weight
+0.707 on the same windows and **0.747 leaving one window out** (chosen on the others), so the
+per-task choice holds across windows. Rule: per task the weight with the lowest mean log ratio
+over its validation windows; with one or no validation window 0.75. Weights: 1 in 35 tasks,
+0.75 in 28, 0.5 in 18, 0.25 in 5, 0 (the seasonal naive) in 14. **fev-bench v2 frozen**
+(`anofox-ml/fev-bench/frozen_choices_v2.json`, `mix_v2.json`).

@@ -63,7 +63,7 @@ def train_panel(cfg: gift.Config, p: int):
         ts.append(timestamps(e["start"], c0))
         y.append(full[:c0])
     train = pd.DataFrame({"uid": np.concatenate(uid), "t": np.concatenate(t), "ts": np.concatenate(ts),
-                          "y": np.concatenate(y)})
+                          "y": np.concatenate(y), "ctx": True})
     return mlcore.cap_history(train, p, h), series, first
 
 
@@ -72,7 +72,7 @@ def fc_panel(cfg: gift.Config, p: int, series: dict, first: dict, idx: range):
     h = cfg.h
     w = mlcore.windows(p)
     keep = max(AGE_CAP_CTX, 2 * w["w_long"], 4 * w["p"] + 2, 2 * w["w_mid"], w["W_ts"]) + 5
-    uid, t, ts, y, order = [], [], [], [], []
+    uid, t, ts, y, order, cx = [], [], [], [], [], []
     for i in idx:
         inp = cfg.pairs[i][0]
         e = series[inp["item_id"]]
@@ -87,9 +87,10 @@ def fc_panel(cfg: gift.Config, p: int, series: dict, first: dict, idx: range):
         t.append(np.arange(c - len(ctx), c + h))
         ts.append(timestamps(e["start"] + (c - len(ctx)), n))
         y.append(np.concatenate([ctx, np.full(h, np.nan)]))
+        cx.append(np.arange(n) < len(ctx))
         order.append(u)
     fc = pd.DataFrame({"uid": np.concatenate(uid), "t": np.concatenate(t), "ts": np.concatenate(ts),
-                       "y": np.concatenate(y)})
+                       "y": np.concatenate(y), "ctx": np.concatenate(cx)})
     return fc, order
 
 
@@ -100,7 +101,7 @@ def naive_fill(q: np.ndarray, cfg: gift.Config, nq: np.ndarray) -> tuple[np.ndar
     return q, int(miss.sum())
 
 
-def run_config(name, term, key, split, sample, candidates, threads) -> list[dict]:
+def run_config(name, term, ckey, split, sample, candidates, threads) -> list[dict]:
     t0 = time.time()
     cfg = gift.Config(name, term, split).select(sample)
     p = period_of(cfg.freq, None)
@@ -111,37 +112,43 @@ def run_config(name, term, key, split, sample, candidates, threads) -> list[dict
     fc, order = fc_panel(cfg, p, series, first, batches[0])
     con = mlcore.connect(threads=threads, memory="10GB")
     mlcore.PARAMS["n_jobs"] = threads
-    allg = sorted({g for c in candidates for g in c}, key=mlcore.GROUPS.index)
+    allg = sorted({g for c in candidates for g in mlcore.parse(c)[1]}, key=mlcore.GROUPS.index)
     info = mlcore.build(con, train, fc, p, cfg.h, 0, allg)
     info["build_total_s"] = round(time.time() - t0, 1)
     nq = gift.seasonal_naive_quantiles(cfg)
     sn = cfg.score(nq)
     rows, memo = [], {}
-    empty = {"cov"} | ({"seas"} if p <= 1 else set())
-    for cand in candidates:
-        cand = [g for g in mlcore.GROUPS if g in cand]
-        eff = tuple(g for g in cand if g not in empty)  # a group without columns here changes nothing
+    empty = {"cov", "covd"} | ({"seas"} if p <= 1 else set())
+    for c in candidates:
+        key, cand, opt = mlcore.parse(c)
+        # a group without columns here changes nothing
+        eff = (tuple(g for g in cand if g not in empty), json.dumps(opt, sort_keys=True))
         if eff in memo:
-            rows.append({**memo[eff], "candidate": "+".join(cand), "same_as": memo[eff]["candidate"]})
+            rows.append({**memo[eff], "candidate": key, "same_as": memo[eff]["candidate"]})
             continue
         t1 = time.time()
-        res = mlcore.fit(con, list(eff), cfg.h, info)
+        res = mlcore.fit(con, list(eff[0]), cfg.h, info, opt=opt)
         outs, orders = [mlcore.compose(res, cfg.h, info["nonneg"])], list(order)
         for b in batches[1:]:  # test splits with many windows: the same model, batch by batch
             fcb, ob = fc_panel(cfg, p, series, first, b)
-            mlcore.features_fc(con, fcb, p, cfg.h, 0, list(eff))
-            outs.append(mlcore.compose(mlcore.predict(con, list(eff), res), cfg.h, info["nonneg"]))
+            mlcore.features_fc(con, fcb, p, cfg.h, 0, list(eff[0]))
+            outs.append(mlcore.compose(mlcore.predict(con, list(eff[0]), res), cfg.h, info["nonneg"]))
             orders += ob
         q, nfill = naive_fill(mlcore.cube(pd.concat(outs, ignore_index=True), orders, cfg.h), cfg, nq.copy())
-        sc = cfg.score(q)
-        row = {"config": key, "candidate": "+".join(cand), "split": split, "windows": len(order), "h": cfg.h,
-               "period": p, **sc, "MASE_snaive": sn["MASE"], "CRPS_snaive": sn["CRPS"], "best_trees": res["best"],
-               "inner_rows": res["inner_rows"], "fit_s": res["fit_s"], "forecast_s": round(time.time() - t1, 1),
-               "naive_filled": nfill, **info, "objective": json.dumps(mlcore.objective(info)["objective"])}
-        print(json.dumps({k: row[k] for k in ("config", "candidate", "MASE", "CRPS", "MASE_snaive", "CRPS_snaive",
-                                              "best_trees", "fit_s", "train_rows")}), file=sys.stderr, flush=True)
-        rows.append(row)
-        memo[eff] = row
+        # v2: mixed with the seasonal naive's quantiles (weight w on the model; see fev_run.py)
+        ws = [opt.get("mix", {}).get(ckey, opt.get("mix_default", 1.0))] + list(opt.get("blends", []))
+        for i, w in enumerate(ws):
+            sc = cfg.score(w * q + (1 - w) * nq)
+            row = {"config": ckey, "candidate": key if i == 0 else f"{key}@{w}", "mix": w, "split": split,
+                   "windows": len(cfg.pairs), "h": cfg.h, "period": p, **sc, "MASE_snaive": sn["MASE"],
+                   "CRPS_snaive": sn["CRPS"], "best_trees": res["best"], "inner_rows": res["inner_rows"],
+                   "fit_s": res["fit_s"], "forecast_s": round(time.time() - t1, 1), "naive_filled": nfill, **info,
+                   "objective": json.dumps(mlcore.objective(info)["objective"])}
+            print(json.dumps({k: row[k] for k in ("config", "candidate", "MASE", "CRPS", "MASE_snaive", "CRPS_snaive",
+                                                  "best_trees", "fit_s", "train_rows")}), file=sys.stderr, flush=True)
+            rows.append(row)
+            if i == 0:
+                memo[eff] = row
     con.close()
     return rows
 
@@ -168,7 +175,8 @@ def main():
     if a.split == "test":
         if not a.choices:
             sys.exit("the test run needs the frozen choices")
-        candidates = [json.loads(Path(a.choices).read_text())["groups"]]
+        ch = json.loads(Path(a.choices).read_text())
+        candidates = [ch["candidate"] if "candidate" in ch else ch["groups"]]
     else:
         candidates = json.loads(a.candidates)
     out = OUT / a.name
@@ -186,7 +194,7 @@ def main():
     for name, term, key in gift.configs():
         if a.configs != "all" and key not in a.configs.split(","):
             continue
-        todo = [c for c in candidates if (key, "+".join(g for g in mlcore.GROUPS if g in c)) not in done]
+        todo = [c for c in candidates if (key, mlcore.parse(c)[0]) not in done]
         if todo:
             jobs.append((name, term, key, a.split, sample, todo, a.threads))
     t0 = time.time()
