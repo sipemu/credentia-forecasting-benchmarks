@@ -26,3 +26,4 @@ anofox-ml/.duckdb_ext/
 anofox-ml/work/
 anofox-ml/**/*.log
 anofox-ml/*/runs/
+fets/results/scores_anofox_ml.parquet

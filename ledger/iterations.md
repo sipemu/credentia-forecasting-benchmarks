@@ -264,3 +264,10 @@ round 2 no removal improves (lags 0.723, roll 0.724, trend 0.741, cal 0.763, ...
 **FETS frozen**: groups base, lags, roll, seas, trend, cal, cov (weather, holiday flag, series
 index), tsf (`anofox-ml/fets/frozen_choices.json`). Unlike credentia's FETS result, the
 evaluation windows are forecast once.
+
+### FETS evaluation run (single shot, aml-ftest)
+
+The frozen groups on the 35 evaluation shifts x 9 settings x 30 series, once: 3 minutes wall,
+0.3 CPU-hours. All 28 series: median NRMSE 0.554, nCRPS 0.672, mean rank 7.17, last of the 11
+models with results on every series (credentia 2nd, 0.425 / 0.483 / 5.00); the 17 series with
+weather: 16th of 18. `anofox-ml/fets/rank_table_*.csv`, `eval_scores.csv`.

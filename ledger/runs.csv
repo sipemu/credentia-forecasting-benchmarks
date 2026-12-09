@@ -53,3 +53,4 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-09T12:43:28Z,fets,aml-f1,"anofox_ml FETS dev: all groups, series index as covariate = 1",validation,103.1,766.5,105.7,0
 2026-12-09T12:45:19Z,fets,aml-f2,anofox_ml FETS dev search round 1: each group dropped (8 candidates),validation,767.2,4935.7,753.9,0
 2026-12-09T12:58:33Z,fets,aml-f3,"anofox_ml FETS dev search round 2: each group of [""base"",""lags"",""roll"",""seas"",""trend"",""cal"",""cov"",""tsf""] dropped",validation,681.7,4572.7,821.0,0
+2026-12-09T13:19:07Z,fets,aml-ftest,"anofox_ml FETS evaluation run (frozen groups 80e374d), 35 shifts x 9 settings x 30 series",test,173.5,943.1,148.1,0
