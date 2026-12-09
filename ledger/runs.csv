@@ -39,3 +39,6 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-09T05:50:36Z,fev-bench,aml-2,"anofox_ml band unit: residuals / d (fixed fallback), all groups, 100 tasks",validation,681.6,6293.2,500.0,0
 2026-12-09T06:01:58Z,fev-bench,aml-2,"anofox_ml band unit: residuals in units of s (the template), all groups, 100 tasks",validation,615.1,5848.1,416.9,0
 2026-12-09T06:12:41Z,fev-bench,aml-2,"anofox_ml loss weight 1 instead of s, all groups, 100 tasks",validation,581.3,5443.1,384.2,0
+2026-12-09T06:22:31Z,fev-bench,aml-3,"anofox_ml search round 1 again (fixed band unit): each group dropped (8 candidates; all groups from aml-2), 100 tasks",validation,3038.3,34230.3,2534.1,0
+2026-12-09T07:13:34Z,fev-bench,aml-4,"anofox_ml search round 2: without tsf, each further group dropped (7 candidates), 100 tasks",validation,3080.3,26872.9,2049.1,0
+2026-12-09T08:05:15Z,fev-bench,aml-5,"anofox_ml search round 3: without tsf and roll, each further group dropped (6 candidates), 100 tasks",validation,4086.1,24386.6,1042.1,0

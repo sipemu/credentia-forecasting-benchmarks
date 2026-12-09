@@ -1,0 +1,31 @@
+{
+ "groups": [
+  "base",
+  "lags",
+  "seas",
+  "int",
+  "trend",
+  "cal",
+  "cov"
+ ],
+ "criterion": "geometric mean over the 100 tasks of SQL / seasonal naive on the validation windows (WQL where SQL is undefined)",
+ "validation_aggregate": 0.82493,
+ "search": "backward elimination over feature groups (base always kept): round 1 dropped tsf, round 2 dropped roll, round 3 no removal improved",
+ "fixed": {
+  "R_MAIN": 150000,
+  "R_CAL": 50000,
+  "H_SAMPLE": 64,
+  "MAX_TREES": 500,
+  "FIRST_TREES": 250,
+  "FALLBACK_TREES": 100,
+  "TRAIN_TOTAL": 10000000,
+  "PARAMS": {
+   "learning_rate": 0.05,
+   "num_leaves": 63,
+   "seed": 0
+  },
+  "band": "d",
+  "weight": "s",
+  "objective": "Tweedie 1.2 if targets >= 0 with >= 10% zeros, else L2"
+ }
+}

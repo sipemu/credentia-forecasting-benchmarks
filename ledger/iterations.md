@@ -209,3 +209,14 @@ Round 1 discarded.
 - d with a fallback (|first difference|, else 0.1 of the level) and a floor of 0.01: 0.845.
 - residuals in units of s instead (the template's band): 0.909. d kept (better on 67 of 100).
 - loss weight 1 instead of s: 1.133 (MASE 1.264 vs 0.951). The template's weight s kept.
+
+### aml-3 to aml-5: fev-bench backward elimination (run `s2`, 100 tasks each)
+
+Criterion: geometric mean over the 100 tasks of SQL / seasonal naive on the validation windows
+(WQL where SQL is undefined). Round 1 (from all nine groups, 0.845): dropping tsf 0.840, the
+others 0.845-0.890. Round 2 (without tsf): dropping roll 0.825, the others 0.840-0.882.
+Round 3 (without tsf and roll): no removal improves (lags 0.827, seas 0.865, int 0.840,
+trend 0.861, cal 0.861, cov 0.903). **fev-bench frozen**: groups base, lags, seas, int, trend,
+cal, cov (`anofox-ml/fev-bench/frozen_choices.json`, `search_log.csv`); validation SQL / naive
+0.825, MASE / naive 0.917 (credentia's validation: 0.665). The test windows are forecast once
+by `fev_run.py --split test --choices anofox-ml/fev-bench/frozen_choices.json`.

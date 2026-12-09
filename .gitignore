@@ -25,3 +25,4 @@ fets/fets-credentia/
 anofox-ml/.duckdb_ext/
 anofox-ml/work/
 anofox-ml/**/*.log
+anofox-ml/*/runs/
