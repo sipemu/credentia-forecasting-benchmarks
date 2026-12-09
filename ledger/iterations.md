@@ -337,3 +337,12 @@ weight 0.75 on the model 0.713 (0.992). Per configuration the weight on the mode
 two folds and scored on the third: 0.707 (fold-mean scale; model alone 0.735, global 0.75
 0.742). Rule: the best weight per configuration where it beats 0.75 in every fold, else 0.75.
 **GIFT-Eval v2 frozen** (`anofox-ml/gift-eval/frozen_choices_v2.json`, `mix_v2.json`).
+
+### GIFT-Eval v2 test run (single shot, v2-gtest)
+
+The frozen v2 on the 371,330 test windows, once (no failure; no window filled with the naive):
+37 minutes wall, 5.3 CPU-hours. Position 159 of 180, MASE 1.023, CRPS 0.638 relative to the
+seasonal naive: worse than v1 by CRPS (151st, 0.622) and slightly better by MASE (1.039). The
+validation gain (0.698 -> 0.696 for the model, a few percent more from the per-configuration
+weights) did not carry over to the test windows. `anofox-ml/gift-eval/test_scores_v2.csv`,
+`leaderboard_v2.csv`.
