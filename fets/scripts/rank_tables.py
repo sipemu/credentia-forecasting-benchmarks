@@ -3,7 +3,8 @@ NRMSE and nCRPS and the mean rank by NRMSE per window, for all matched series
 (the models with results on every series) and for the series with weather
 (every model). The README's two result tables.
 
-Usage: rank_tables.py results/scores_<label>.parquet
+Usage: rank_tables.py results/scores_<label>.parquet [more own models' scores_*.parquet ...]
+(each file's model name is its `model` column; the windows are the first file's)
 """
 import sys
 from pathlib import Path
@@ -55,15 +56,18 @@ def table(both: pl.DataFrame) -> pl.DataFrame:
 
 
 def main():
-    r = pl.read_parquet(sys.argv[1]).filter(pl.col("upstream_dataset").is_not_null())
+    own = [pl.read_parquet(f).filter(pl.col("upstream_dataset").is_not_null()) for f in sys.argv[1:]]
+    r = own[0]
     j = r.select(W + KEYS[:2] + ["has_weather_in_upstream"]).join(upstream(), on=KEYS)
-    both = pl.concat([r.select(*W, pl.lit("credentia").alias("model"), "NRMSE", "nCRPS"),
-                      j.select(*W, "model", "NRMSE", "nCRPS")])
+    both = pl.concat([o.select(*W, pl.col("model").first().alias("model") if "model" in o.columns
+                               else pl.lit("credentia").alias("model"), "NRMSE", "nCRPS") for o in own]
+                     + [j.select(*W, "model", "NRMSE", "nCRPS")])
+    names = [o["model"][0] if "model" in o.columns else "credentia" for o in own]
     pl.Config.set_tbl_rows(40)
     pl.Config.set_fmt_str_lengths(40)
     ns = r["series"].n_unique()
     cover = j.group_by("model").agg(pl.col("series").n_unique().alias("n")).filter(pl.col("n") == ns)["model"]
-    t = table(both.filter(pl.col("model").is_in(cover.implode()) | (pl.col("model") == "credentia")))
+    t = table(both.filter(pl.col("model").is_in(cover.implode()) | pl.col("model").is_in(names)))
     print(f"--- all {ns} series ({t['windows'][0]} windows; the {t.height} models with results on every series)")
     print(t)
     wx = r.filter(pl.col("has_weather_in_upstream"))["series"].unique()

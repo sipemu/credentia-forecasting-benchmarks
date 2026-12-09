@@ -22,7 +22,7 @@ CREATE OR REPLACE TEMP TABLE o AS
   SELECT * EXCLUDE (keep), t >= c - {H} is_cal FROM (
   SELECT uid, t, c, y y0,
     coalesce(nullif(avg(abs(y)) OVER wl, 0), nullif(avg(abs(y)) OVER wall, 0), 1.0) s,
-    avg(abs(dy)) OVER wl d_raw,
+    avg(abs(dy)) OVER wl d_raw, avg(abs(dy1)) OVER wl d1_raw,
     avg(y) OVER w3 r3, avg(y) OVER wm rm, avg(y) OVER wl rl,
     stddev_samp(y) OVER wm sdm, min(y) OVER wm mnm, max(y) OVER wm mxm,
     avg((y = 0)::INT) OVER wl zero_l, avg((y IS NULL)::INT) OVER wl miss_l,
@@ -35,7 +35,8 @@ CREATE OR REPLACE TEMP TABLE o AS
     CASE WHEN '{mode}' = 'fc' THEN t = c
          ELSE t < c AND count(y) OVER wall >= 3
               AND hash(uid || '@' || t::VARCHAR) % 1000000 < CASE WHEN t >= c - {H} THEN {pc} ELSE {po} END END keep
-  FROM (SELECT hist.*, cut.c, y - lag(y, {m}) OVER (PARTITION BY uid ORDER BY t) dy FROM hist JOIN cut USING (uid))
+  FROM (SELECT hist.*, cut.c, y - lag(y, {m}) OVER (PARTITION BY uid ORDER BY t) dy,
+               y - lag(y, 1) OVER (PARTITION BY uid ORDER BY t) dy1 FROM hist JOIN cut USING (uid))
   WINDOW wall AS (PARTITION BY uid ORDER BY t ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW),
          w3 AS (PARTITION BY uid ORDER BY t ROWS BETWEEN 2 PRECEDING AND CURRENT ROW),
          wm AS (PARTITION BY uid ORDER BY t ROWS BETWEEN {w_mid1} PRECEDING AND CURRENT ROW),
@@ -64,7 +65,10 @@ CREATE OR REPLACE TEMP TABLE tsf AS
 
 CREATE OR REPLACE TEMP TABLE {out} AS
   SELECT r.uid, r.t, r.h, r.c, r.is_cal, r.t + r.h <= r.c - {H} is_inner, o.s,
-    greatest(coalesce(o.d_raw / o.s, 0), 1e-3) d,
+    -- the band's unit: mean |seasonal difference| (else |first difference|, else 0.1) over the last
+    -- w_long steps, scaled, at least 0.01 (contexts too short for the seasonal difference had 1e-3
+    -- here before, which inflated the normalised residuals a thousandfold)
+    greatest(coalesce(nullif(o.d_raw, 0), nullif(o.d1_raw, 0), 0.1 * o.s) / o.s, 0.01) d,
     yt.y / o.s ytarget,
     [r.h::DOUBLE, ln(o.s), o.y0 / o.s] g_base,
     list_transform(o.lags, v -> v / o.s) g_lags,

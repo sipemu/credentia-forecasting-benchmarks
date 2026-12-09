@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -29,7 +30,9 @@ QUANTILES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 # Fixed settings (the template's hyperparameters; row caps and windows decided before any run)
 R_MAIN = 150_000      # sampled training rows with origins before c - H (expected)
 R_CAL = 50_000        # sampled calibration rows, origins in [c - H, c) (expected)
-H_SAMPLE = 64         # horizons per training origin (all h at forecast time)
+WEIGHT = os.environ.get("ANOFOX_WEIGHT", "s")  # loss weight: s (the template) or 1
+BAND = os.environ.get("ANOFOX_BAND", "d")  # conformal residuals in units of d (normalised) or of s
+H_SAMPLE = int(os.environ.get("ANOFOX_H_SAMPLE", 64))  # horizons per training origin (all h at forecast time)
 MAX_TREES = 500
 TRAIN_TOTAL = 10_000_000  # training history: per series the last max(TRAIN_TOTAL / series, ...) steps
 FALLBACK_TREES = 100  # without room for an inner validation (fewer than 50 rows)
@@ -75,31 +78,36 @@ def cap_history(train: pd.DataFrame, p: int, H: int) -> pd.DataFrame:
     return train[train["t"] > last - keep].reset_index(drop=True)
 
 
-def _panel(con, df: pd.DataFrame, ncov: int):
+def _panel(con, df: pd.DataFrame, ncov: int, per_series_p: bool = False):
     con.register("_df", df)
-    covs = "".join(f", c{j}::DOUBLE c{j}" for j in range(ncov))
+    covs = "".join(f", c{j}::DOUBLE c{j}" for j in range(ncov)) + (", p::BIGINT p" if per_series_p else "")
     con.execute(f"CREATE OR REPLACE TEMP TABLE panel AS SELECT uid::VARCHAR uid, t::BIGINT t, ts::TIMESTAMP ts, "
                 f"CASE WHEN isfinite(y) THEN y END::DOUBLE y{covs} FROM _df")
     con.unregister("_df")
-    con.execute("CREATE OR REPLACE TEMP TABLE cut AS SELECT uid, max(t) c FROM panel WHERE y IS NOT NULL GROUP BY uid")
+    con.execute("CREATE OR REPLACE TEMP TABLE cut AS SELECT uid, max(t) c" + (", any_value(p) p" if per_series_p else "")
+                + " FROM panel WHERE y IS NOT NULL GROUP BY uid")
 
 
-def build(con, train: pd.DataFrame, fc: pd.DataFrame, p: int, H: int, ncov: int, groups: list[str]) -> dict:
-    """Feature tables trx (training rows) and fcx (forecast rows)."""
+def build(con, train: pd.DataFrame, fc: pd.DataFrame, p: int, H: int, ncov: int, groups: list[str],
+          per_series_p: bool = False) -> dict:
+    """Feature tables trx (training rows) and fcx (forecast rows). per_series_p: the panels carry a
+    column p, each series' own period for the seasonal features (FETS mixes 15-, 30- and 60-minute
+    series); p then only sets the window lengths."""
     w = windows(p)
     sql = _sql("features.sql")
     lags = ", ".join(f"lag(y, {k}) OVER (PARTITION BY uid ORDER BY t)" for k in range(1, w["K"] + 1))
     if w["p"] > 1:
         seas = "[s1.y / o.s, s2.y / o.s, list_avg([s1.y, s2.y, s3.y, s4.y]) / o.s]"
-        joins = "\n  ".join(
-            f"LEFT JOIN hist s{k} ON s{k}.uid = r.uid AND s{k}.t = r.t + r.h - ((r.h + {w['p']} - 1) // {w['p']} + {k - 1}) * {w['p']}"
+        pp = "pp.p" if per_series_p else str(w["p"])
+        joins = ("JOIN cut pp ON pp.uid = r.uid\n  " if per_series_p else "") + "\n  ".join(
+            f"LEFT JOIN hist s{k} ON s{k}.uid = r.uid AND s{k}.t = r.t + r.h - ((r.h + {pp} - 1) // {pp} + {k - 1}) * {pp}"
             for k in range(1, 5))
     else:
         seas, joins = "[]::DOUBLE[]", ""
     info = {}
     for mode, df in (("train", train), ("fc", fc)):
         t0 = time.time()
-        _panel(con, df, ncov)
+        _panel(con, df, ncov, per_series_p)
         po = pc = ph = 1_000_000
         if mode == "train":
             c = con.execute("SELECT c FROM cut").fetchnumpy()["c"].astype(float)
@@ -149,7 +157,8 @@ def fit(con, groups: list[str], H: int, info: dict, max_trees: int = MAX_TREES) 
         mu = "greatest(stages[k], 1e-9)"
         loss = (f"2 * (power(ytarget, {2 - r}) / {(1 - r) * (2 - r)} - ytarget * power({mu}, {1 - r}) / {1 - r}"
                 f" + power({mu}, {2 - r}) / {2 - r})")
-    fmt = dict(x=x, params=params, H=H, nb=nb, loss=loss)
+    fmt = dict(x=x, params=params, H=H, nb=nb, loss=loss, band="d" if BAND == "d" else "1.0",
+               weight="s" if WEIGHT == "s" else "1.0")
     con.execute(_sql("train.sql", None).split("CREATE OR REPLACE TEMP TABLE m_val")[0].format(**fmt))
     if n_inner >= 50:
         for n_val in (FIRST_TREES, max_trees):
@@ -180,7 +189,8 @@ def compose(res: dict, H: int, nonneg: bool) -> pd.DataFrame:
     b = np.minimum(nb, np.ceil(nb * qf["h"].to_numpy() / H)).astype(int)
     near = have[np.abs(have[None, :] - b[:, None]).argmin(1)]
     Q = np.stack([qt[k] - qt[k][4] for k in near])
-    q = qf["s"].to_numpy()[:, None] * (qf["pred"].to_numpy()[:, None] + qf["d"].to_numpy()[:, None] * Q)
+    unit = qf["d"].to_numpy()[:, None] if BAND == "d" else 1.0
+    q = qf["s"].to_numpy()[:, None] * (qf["pred"].to_numpy()[:, None] + unit * Q)
     q = np.sort(q, axis=1)
     if nonneg:
         q = np.maximum(q, 0)

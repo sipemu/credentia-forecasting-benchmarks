@@ -164,3 +164,48 @@ resumed at configuration 13 (8 processes, the fev-bench test run alongside).
 - fev-bench: position 47 of 59 by win rate on SQL, skill score 30.4%
   (validation predicted about 33%); on the 30 tasks with covariates 42 of 59,
   skill 35.0%. 42.9 CPU-hours.
+
+# anofox_ml
+
+A second model, run under the same protocol: one global LightGBM per fev-bench task, GIFT-Eval
+configuration and FETS horizon, built with the anofox_ml DuckDB extension
+(`anofox-ml/`, its README has the method). Its runs are the rows of `runs.csv` with
+iteration `aml-*`. Development on the validation windows (FETS: its development split) only;
+the feature groups are chosen by backward elimination on the benchmark's validation aggregate,
+frozen in `anofox-ml/<benchmark>/frozen_choices.json`, then one test run.
+
+### aml-0: smoke tests (fev 5 tasks, GIFT 2 configurations, FETS h = 96)
+
+Pipeline checks. Fixes made there, before any search: SQL keyword clash (`target`), the band's
+median shift (the conformal median of the last H steps before the cutoff moved ETT_1D's
+forecasts by a level change: the band is now centred on the model's prediction), the tree count
+chosen by the fit's own loss (the template's MAE picked 10 trees on M5, where MAE favours zero
+forecasts), 18 of the 116 ts_features (the template's list; anofox_ml's tree time grows with
+the feature count: 116 made a fit 4x slower), the inner model fitted with 250 trees and refitted
+with 500 only when the best count is above 150, and a fallback for series too short for an
+inner validation (100 trees, in-sample band). FETS smoke: far behind credentia on the
+weather-driven series (wind onshore NRMSE 0.60 vs 0.22 on the same development windows);
+to be looked at on FETS' development split.
+
+### aml-1b: horizons per training origin (8 fev tasks, all groups)
+
+Each training origin contributes at most 64 sampled horizons (all at forecast time). With 8
+horizons per origin (8x more origins in the same row budget) the validation SQL / naive was
+worse (geometric mean 0.769 vs 0.662; redset_15T 6.05 vs 1.94): 64 kept.
+
+### aml-1: search round 1 (all groups, and each of the 8 removable groups dropped; 100 tasks)
+
+Geometric mean over the 100 tasks of SQL / seasonal naive (WQL where SQL is undefined on the
+validation windows): 1.005 with all groups, 1.007 to 1.061 with one dropped. The aggregate was
+driven by a band failure, not by the features: tasks scored far worse than the naive on SQL
+but not on MASE (uci_air_quality_1H SQL ratio 31.8 with MASE ratio 0.70; SZ_TAXI_1H 14.6 vs
+0.88; hospital, australian_tourism, favorita_stores_1M 11-15). The band's unit d (mean absolute
+seasonal difference, scaled) fell back to 1e-3 where the context was too short for a seasonal
+difference or had gaps, which inflated the normalised calibration residuals a thousandfold.
+Round 1 discarded.
+
+### aml-2: band unit and loss weight (all groups, 100 tasks each)
+
+- d with a fallback (|first difference|, else 0.1 of the level) and a floor of 0.01: 0.845.
+- residuals in units of s instead (the template's band): 0.909. d kept (better on 67 of 100).
+- loss weight 1 instead of s: 1.133 (MASE 1.264 vs 0.951). The template's weight s kept.

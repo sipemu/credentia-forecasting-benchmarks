@@ -19,21 +19,21 @@ CREATE OR REPLACE TEMP TABLE fx AS
 
 -- @inner
 CREATE OR REPLACE TEMP TABLE m_val AS
-  SELECT ml_fit_agg('LgbmRegressor', ytarget, x, '{{{params}, "n_estimators": {n_val}}}', s) model
+  SELECT ml_fit_agg('LgbmRegressor', ytarget, x, '{{{params}, "n_estimators": {n_val}}}', {weight}) model
   FROM tr WHERE {inner};
 CREATE OR REPLACE TEMP TABLE val AS
   SELECT tr.h, tr.s, tr.d, tr.ytarget, ml_staged_predict(m_val.model, tr.x) stages FROM tr, m_val WHERE tr.is_cal;
 CREATE OR REPLACE TEMP TABLE tuning AS
-  SELECT k n_trees, sum(s * {loss}) / sum(s) mae FROM val, range(10, {n_val} + 1, 10) r(k) GROUP BY k;
+  SELECT k n_trees, sum({weight} * {loss}) / sum({weight}) mae FROM val, range(10, {n_val} + 1, 10) r(k) GROUP BY k;
 SET VARIABLE best = (SELECT arg_min(n_trees, mae) FROM tuning);
 
 -- @final
 CREATE OR REPLACE TEMP TABLE qt AS
   SELECT least({nb}, ceil({nb} * h / {H})::INT) b, count(*) n,
-    quantile_cont((ytarget - stages[getvariable('best')]) / d, [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]) q
+    quantile_cont((ytarget - stages[getvariable('best')]) / {band}, [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]) q
   FROM val GROUP BY 1;
 
 CREATE OR REPLACE TEMP TABLE m AS
-  SELECT ml_fit_agg('LgbmRegressor', ytarget, x, '{{{params}, "n_estimators": ' || getvariable('best') || '}}', s) model FROM tr;
+  SELECT ml_fit_agg('LgbmRegressor', ytarget, x, '{{{params}, "n_estimators": ' || getvariable('best') || '}}', {weight}) model FROM tr;
 CREATE OR REPLACE TEMP TABLE qf AS
   SELECT fx.uid, fx.h, fx.s, fx.d, ml_predict(m.model, fx.x) pred FROM fx, m;

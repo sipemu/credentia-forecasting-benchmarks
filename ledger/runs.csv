@@ -31,3 +31,11 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-08T23:44:50Z,fev-bench,aml-0,"anofox_ml smoke 2: refactored origin filter, short-series fallback",validation,121.8,240.3,22.0,0
 2026-12-08T23:47:12Z,fev-bench,aml-0,anofox_ml smoke 3: tree count by the objective's loss,validation,106.1,442.6,26.8,0
 2026-12-08T23:51:00Z,gift-eval,aml-0,anofox_ml smoke: 2 configurations,validation,72.7,147.0,4.5,0
+2026-12-08T23:56:40Z,fets,aml-0,"anofox_ml smoke: dev split, h=96, two candidates",validation,305.4,564.1,12.1,0
+2026-12-08T23:49:30Z,fev-bench,aml-1,"anofox_ml search round 1 (9 candidates), stopped after ~18 min to test the horizon sampling first; killed with its ledger wrapper, CPU estimated from the workers (~1.6 cores each)",validation,1080,6900,0,-15
+2026-12-09T00:03:20Z,fev-bench,aml-1b,"anofox_ml horizon sampling test: 64 horizons per training origin, 8 tasks, all groups",validation,130.0,886.9,33.4,0
+2026-12-09T00:05:30Z,fev-bench,aml-1b,"anofox_ml horizon sampling test: 8 horizons per training origin, 8 tasks, all groups",validation,172.1,1168.0,32.3,0
+2026-12-09T00:08:31Z,fev-bench,aml-1,"anofox_ml search round 1 (resumed): all groups and each group dropped (9 candidates), 100 tasks",validation,4149.9,39790.7,2689.7,0
+2026-12-09T05:50:36Z,fev-bench,aml-2,"anofox_ml band unit: residuals / d (fixed fallback), all groups, 100 tasks",validation,681.6,6293.2,500.0,0
+2026-12-09T06:01:58Z,fev-bench,aml-2,"anofox_ml band unit: residuals in units of s (the template), all groups, 100 tasks",validation,615.1,5848.1,416.9,0
+2026-12-09T06:12:41Z,fev-bench,aml-2,"anofox_ml loss weight 1 instead of s, all groups, 100 tasks",validation,581.3,5443.1,384.2,0
