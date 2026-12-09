@@ -271,3 +271,100 @@ The frozen groups on the 35 evaluation shifts x 9 settings x 30 series, once: 3 
 0.3 CPU-hours. All 28 series: median NRMSE 0.554, nCRPS 0.672, mean rank 7.17, last of the 11
 models with results on every series (credentia 2nd, 0.425 / 0.483 / 5.00); the 17 series with
 weather: 16th of 18. `anofox-ml/fets/rank_table_*.csv`, `eval_scores.csv`.
+
+# anofox_ml v2
+
+Developed after v1's test results were known (trends, short panels, the band and origin
+defects); every v2 choice is made on the validation windows (FETS: the development split) and
+frozen in `anofox-ml/<benchmark>/frozen_choices_v2.json` before one new test run per benchmark.
+v1's results stay as they are. Runs: rows `v2-*` of `runs.csv`.
+
+### v2-0: smoke (6 fev tasks)
+
+New options: targets relative to the seasonal naive's, the last value's or a drift forecast;
+extra features (x2, covd); the forecast origin at the window's cutoff (v1 used the last observed
+step; gvar's empty contexts now get a forecast). uk_covid_nation_1D/cumulative stays far worse
+than the naive with any target (SQL / naive 8.0-10.0): its MASE scale is tiny next to the
+growth the trees extrapolate.
+
+### v2-1: fev round A (100 tasks, 6 candidates)
+
+Geometric mean of SQL / naive (validation): v1's groups 0.825 (with the origin fix); + x2, covd
+0.822; snaive target + x2 0.821; drift target 0.999; learning rate 0.03, 31 leaves, min 50
+rows per leaf, 80% features, up to 1,000 trees: 0.824 (level) / 0.828 (snaive). The model
+changes move the aggregate little; the losses sit in ~20 tasks far worse than the naive
+(uk_covid, redset, rossmann_1W, favorita_1M, ...). On these windows, falling back to the
+seasonal naive where the model is worse would give 0.70-0.71 (optimistic: chosen and scored on
+the same windows).
+
+### v2-2: fev round B (400,000 + 100,000 training rows; blends with the seasonal naive)
+
+More rows help a little: level target + x2 0.817 (0.822 with 150,000 + 50,000), snaive target
+0.821. A fixed blend of the model's quantiles with the seasonal naive's: weight 0.75 on the
+model 0.804, 0.5 0.833. Per task the best of the weights 1, 0.75, 0.5, 0 would give 0.683 on
+the same windows (optimistic); round C scores every window separately to check such choices
+by leaving one window out.
+
+### v2-3: fev round C (per-window scores) and the per-task weight; fev-bench v2 frozen
+
+Level target + x2 + covd, 400,000 + 100,000 rows, the model's quantiles mixed with the
+seasonal naive's at weights 1, 0.75, 0.5, 0.25, 0, every validation window scored on its own.
+Mean over windows of the ratio to the naive (geometric mean over tasks; a different average
+than the rounds above): model 0.892, a global weight 0.75 0.859, the per-task best weight
+0.707 on the same windows and **0.747 leaving one window out** (chosen on the others), so the
+per-task choice holds across windows. Rule: per task the weight with the lowest mean log ratio
+over its validation windows; with one or no validation window 0.75. Weights: 1 in 35 tasks,
+0.75 in 28, 0.5 in 18, 0.25 in 5, 0 (the seasonal naive) in 14. **fev-bench v2 frozen**
+(`anofox-ml/fev-bench/frozen_choices_v2.json`, `mix_v2.json`).
+
+### fev-bench v2 test run (single shot, v2-test)
+
+The frozen v2 on the 100 tasks' test windows, once. One technical interruption: m5_1D's worker
+process died without a Python error (four workers in parallel; the pool then waited forever);
+the run was stopped, the 99 finished tasks kept, m5_1D run alone (one worker), no change to
+the model. 3.5 CPU-hours, 32 minutes wall. SQL skill score 26.7%
+(v1 14.4%), win rate 19.7%, position 53 of 61 (v1 52nd; credentia 47th, 30.4%); MASE skill
+17.8%, 50th (v1 3.1%; credentia 17.3%). `anofox-ml/fev-bench/test_summaries_v2.csv`,
+`leaderboard_*_v2.csv`.
+
+### v2-g1: GIFT-Eval round A; GIFT-Eval v2 frozen
+
+v1's groups + x2, 400,000 + 100,000 rows, the 30 validation windows scored also on 3 folds
+(windows i mod 3) to check choices across them; one restart for configurations with fewer than
+3 windows (an empty fold made the scoring fail; fixed, no model change). CRPS / naive (MASE /
+naive): level target 0.703 (1.063), snaive target 0.696 (0.999; v1 0.698 / 1.019); a fixed
+weight 0.75 on the model 0.713 (0.992). Per configuration the weight on the model, chosen on
+two folds and scored on the third: 0.707 (fold-mean scale; model alone 0.735, global 0.75
+0.742). Rule: the best weight per configuration where it beats 0.75 in every fold, else 0.75.
+**GIFT-Eval v2 frozen** (`anofox-ml/gift-eval/frozen_choices_v2.json`, `mix_v2.json`).
+
+### GIFT-Eval v2 test run (single shot, v2-gtest)
+
+The frozen v2 on the 371,330 test windows, once (no failure; no window filled with the naive):
+37 minutes wall, 5.3 CPU-hours. Position 159 of 180, MASE 1.023, CRPS 0.638 relative to the
+seasonal naive: worse than v1 by CRPS (151st, 0.622) and slightly better by MASE (1.039). The
+validation gain (0.698 -> 0.696 for the model, a few percent more from the per-configuration
+weights) did not carry over to the test windows. `anofox-ml/gift-eval/test_scores_v2.csv`,
+`leaderboard_v2.csv`.
+
+### v2-f1, v2-f2: FETS development split; FETS v2 frozen
+
+NRMSE / naive over the 1,008 development windows (v1 frozen: 0.718): v1's groups with the
+origin fix and 400,000 + 100,000 rows 0.706; + x2, covd 0.713; snaive target + x2 0.698;
++ x2 with learning rate 0.03, 31 leaves, at least 50 rows per leaf, 80% of the features per
+tree (up to 1,000 trees) **0.693**; the same with the snaive target 0.723; 15 leaves, 100 per
+leaf, 60% features 0.707; L1 0.731. No blend with the naive on FETS (not implemented in the
+FETS driver). **FETS v2 frozen** (`anofox-ml/fets/frozen_choices_v2.json`).
+
+### FETS v2 evaluation run (single shot, v2-ftest)
+
+The frozen v2 on the 8,820 evaluation windows (30 series forecast), once: 5 minutes wall, 0.7
+CPU-hours. All 28 series: median NRMSE 0.524, nCRPS 0.644, mean rank 7.14, 10th of 12 (v1
+0.554 / 0.672, 12th in the same table); the 17 series with weather: 0.427 / 0.671, 12th of 19
+(v1 17th), ahead of the trained XGBoost and random-forest baselines.
+
+## anofox_ml v2: summary
+
+fev-bench: SQL skill 26.7% (v1 14.4%), MASE skill 17.8% (v1 3.1%), win rate unchanged (53rd
+of 61). GIFT-Eval: CRPS 0.638 (v1 0.622), worse; MASE 1.023 (1.039). FETS: better (10th of 12,
+12th of 19 with weather). Costs: development 32.7 CPU-hours, test runs 9.6 CPU-hours.

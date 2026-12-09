@@ -22,6 +22,70 @@ naive's; fev-bench MASE skill 3.1%); its split-conformal bands keep the probabil
 near credentia's on GIFT-Eval. Every result is a single test run of choices frozen on
 validation windows (FETS included, unlike credentia's FETS result).
 
+## v2: a second model development (a second, labelled entry)
+
+**v2, developed after v1's test results were known; all v2 choices made on validation windows
+only** (FETS: its development split). v1's results above stay as they were. Each benchmark's
+test windows were forecast once with v2 (`<benchmark>/frozen_choices_v2.json`, committed
+before the run); iterations in `../ledger/iterations.md` ("anofox_ml v2"), runs `v2-*`.
+
+| Benchmark | v1 | **v2** | credentia |
+|---|---|---|---|
+| fev-bench, SQL skill score / win rate | 14.4% / 19.4% (52nd) | **26.7% / 19.7% (53rd of 61)** | 30.4% / 23.3% (47th) |
+| fev-bench, MASE skill score | 3.1% (53rd) | **17.8% (50th of 61)** | 17.3% (52nd) |
+| GIFT-Eval, MASE / CRPS vs the seasonal naive | 1.039 / 0.622 (151st) | **1.023 / 0.638 (159th of 180)** | 0.835 / 0.593 (145th) |
+| FETS all 28 series, median NRMSE / nCRPS, mean rank | 0.554 / 0.672 / 7.79 (12th) | **0.524 / 0.644 / 7.14 (10th of 12)** | 0.425 / 0.483 / 5.32 (2nd) |
+| FETS 17 series with weather | 0.479 / 0.702 (17th) | **0.427 / 0.671 (12th of 19)** | 0.344 / 0.477 (2nd) |
+
+(Positions with v1, v2 and credentia all in the tables, so they differ by one or two from the
+single-model tables above.) v2 improves fev-bench a lot on the scores (SQL skill 14.4 -> 26.7%,
+MASE skill 3.1 -> 17.8%, now level with credentia on MASE) but not on the win rate, improves
+FETS (12th of 19 on the series with weather, ahead of all the trained XGBoost and random-forest
+baselines), and is worse than v1 on GIFT-Eval's CRPS: there the validation gain did not hold.
+
+What changed, and the validation evidence (geometric means relative to the seasonal naive):
+
+- **Defects fixed**: the forecast origin is the window's cutoff even when the context ends in
+  missing values (v1 counted the horizon from the last observed step); contexts without an
+  observed value get a forecast instead of the naive fill (fev-bench and GIFT-Eval v2 test runs:
+  no window filled).
+- **More training rows**: about 400,000 + 100,000 calibration rows per panel instead of
+  150,000 + 50,000 (fev 0.822 -> 0.817).
+- **Targets and features**: the target may be the difference from the seasonal naive's forecast
+  (`target: snaive`); new features x2 (first difference, change of the mid-window mean, 10%/90%
+  quantiles, Fourier terms of the target's phase) and covd (the covariates' change to the target
+  time). fev: little effect (0.825 -> 0.821); drift target 0.999. GIFT-Eval: snaive target +
+  x2 0.696 (v1 0.698), MASE 0.999 (1.019). FETS: x2 with smaller regularised trees (learning
+  rate 0.03, 31 leaves, at least 50 rows per leaf, 80% of the features, up to 1,000 trees)
+  0.693 (v1 0.718); L1 and the snaive target worse.
+- **A per-task weight against the seasonal naive** (fev-bench, GIFT-Eval): the model's quantiles
+  mixed with the seasonal naive's, weight w in {1, 0.75, 0.5, 0.25, 0}, chosen per task or
+  configuration on the validation windows (`scripts/select_mix.py`). Checked by leaving one
+  validation window (fev) or one of three folds of windows (GIFT) out: fev 0.892 (model) ->
+  0.747 (per task, chosen on the other windows); GIFT 0.735 -> 0.707. Tasks with one or no
+  validation window get 0.75. fev weights: 1 in 35 tasks, 0.75 in 28, 0.5 in 18, 0.25 in 5, 0
+  (the naive) in 14; GIFT: 0.75 in 55, 1 in 31, 0.5 in 5, 0.25 in 2, 0 in 2.
+- Tried and not kept: hyperparameters 2 on fev (0.824) and GIFT-Eval; the full 116 ts_features
+  and direct quantile objectives were not tried (time).
+
+Why the weight against the naive helps fev-bench: v1's losses sat in ~20 tasks far worse than
+the naive (trending and cumulative series, redset, short monthly panels); the validation
+windows flag most of them, and mixing or falling back to the naive caps the damage. On GIFT-Eval
+the model is rarely far worse than the naive, so the weights change little, and the snaive
+target's validation gain was within noise.
+
+Costs of v2 (ledger rows `v2-*`): development fev 21.4, GIFT-Eval 7.3, FETS 4.0 CPU-hours; test
+runs fev 3.5 (one technical restart: m5_1D's worker process died with four in parallel and was
+rerun alone), GIFT-Eval 5.3, FETS 0.7 CPU-hours. Results: `fev-bench/test_summaries_v2.csv`,
+`leaderboard_*_v2.csv`, `gift-eval/test_scores_v2.csv`, `leaderboard_v2.csv`,
+`fets/eval_scores_v2.csv`, `rank_table_*_v2.csv`; validation: `*/v2_validation_*.csv`,
+`fets/v2_development_summary.csv`.
+
+Caveats: v2 was designed knowing where v1 failed on the test windows (trends, short panels, the
+defects); its choices are validation-only, but the menu of options was informed by v1's test
+results. The per-task weights are chosen on 1-3 validation windows (fev), so some choices are
+noise; the leave-one-window-out check estimates that, but on the same tasks.
+
 ## The model
 
 Per panel (all series of a task or configuration):

@@ -25,6 +25,7 @@ CREATE OR REPLACE TEMP TABLE o AS
     avg(abs(dy)) OVER wl d_raw, avg(abs(dy1)) OVER wl d1_raw,
     avg(y) OVER w3 r3, avg(y) OVER wm rm, avg(y) OVER wl rl,
     stddev_samp(y) OVER wm sdm, min(y) OVER wm mnm, max(y) OVER wm mxm,
+    quantile_cont(y, 0.1) OVER wm q10m, quantile_cont(y, 0.9) OVER wm q90m,
     avg((y = 0)::INT) OVER wl zero_l, avg((y IS NULL)::INT) OVER wl miss_l,
     count(y) OVER wall nobs,
     max(CASE WHEN y <> 0 THEN t END) OVER wall last_nz,
@@ -79,7 +80,16 @@ CREATE OR REPLACE TEMP TABLE {out} AS
     [o.slm / o.s, o.sll / o.s, o.rm / nullif(o.rprev, 0), o.slm * r.h / o.s] g_trend,
     [hour(yt.ts) + minute(yt.ts) / 60.0, isodow(yt.ts), day(yt.ts), month(yt.ts), dayofyear(yt.ts)]::DOUBLE[] g_cal,
     [{cov}]::DOUBLE[] g_cov,
-    coalesce(f.g_tsf, list_transform(range(18), i -> NULL::DOUBLE)) g_tsf
+    coalesce(f.g_tsf, list_transform(range(18), i -> NULL::DOUBLE)) g_tsf,
+    -- v2: the seasonal naive's and the last value's forecast of the target (scaled; the baselines
+    -- of the difference targets), and the extra features: first difference, the change of the
+    -- w_mid mean, the 10% and 90% quantiles over w_mid, Fourier terms of the target's position
+    -- in the period, and the covariates' change from T to the target
+    coalesce({bsn}, o.y0, o.r3, o.rm, 0) / o.s b_sn,
+    coalesce(o.y0, o.r3, o.rm, 0) / o.s b_last,
+    coalesce(o.y0 + r.h * (o.y0 - o.lags[{K}]) / {K}, o.y0, o.r3, o.rm, 0) / o.s b_drift,
+    [(o.y0 - o.lags[1]) / o.s, (o.rm - o.rprev) / o.s, o.q10m / o.s, o.q90m / o.s, {fourier}]::DOUBLE[] g_x2,
+    [{covd}]::DOUBLE[] g_covd
   FROM rows r JOIN o ON o.uid = r.uid AND o.t = r.t
   JOIN panel yt ON yt.uid = r.uid AND yt.t = r.t + r.h
   {seasonal_joins}

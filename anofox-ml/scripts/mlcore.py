@@ -24,12 +24,12 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 EXT = ROOT / ".duckdb_ext"
 SQL = ROOT / "sql"
-GROUPS = ["base", "lags", "roll", "seas", "int", "trend", "cal", "cov", "tsf"]
+GROUPS = ["base", "lags", "roll", "seas", "int", "trend", "cal", "cov", "tsf", "x2", "covd"]  # x2, covd: v2
 QUANTILES = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 
 # Fixed settings (the template's hyperparameters; row caps and windows decided before any run)
-R_MAIN = 150_000      # sampled training rows with origins before c - H (expected)
-R_CAL = 50_000        # sampled calibration rows, origins in [c - H, c) (expected)
+R_MAIN = int(os.environ.get("ANOFOX_R_MAIN", 150_000))      # sampled training rows with origins before c - H (expected)
+R_CAL = int(os.environ.get("ANOFOX_R_CAL", 50_000))        # sampled calibration rows, origins in [c - H, c) (expected)
 WEIGHT = os.environ.get("ANOFOX_WEIGHT", "s")  # loss weight: s (the template) or 1
 BAND = os.environ.get("ANOFOX_BAND", "d")  # conformal residuals in units of d (normalised) or of s
 H_SAMPLE = int(os.environ.get("ANOFOX_H_SAMPLE", 64))  # horizons per training origin (all h at forecast time)
@@ -38,6 +38,15 @@ TRAIN_TOTAL = 10_000_000  # training history: per series the last max(TRAIN_TOTA
 FALLBACK_TREES = 100  # without room for an inner validation (fewer than 50 rows)
 FIRST_TREES = 250     # the inner model's first try; refitted with MAX_TREES when its best count > FIRST_TREES - 100
 PARAMS = {"learning_rate": 0.05, "num_leaves": 63, "n_jobs": 16, "seed": 0}
+
+
+def parse(cand) -> tuple[str, list[str], dict]:
+    """A candidate: a list of groups (v1, key 'base+lags+...'), or (v2) a dict with name, groups and
+    the fit options opt (see fit)."""
+    if isinstance(cand, dict):
+        return cand["name"], [g for g in GROUPS if g in cand["groups"]], cand.get("opt", {})
+    groups = [g for g in GROUPS if g in cand]
+    return "+".join(groups), groups, {}
 
 
 def _sql(name: str, section: str | None = None) -> str:
@@ -81,11 +90,37 @@ def cap_history(train: pd.DataFrame, p: int, H: int) -> pd.DataFrame:
 def _panel(con, df: pd.DataFrame, ncov: int, per_series_p: bool = False):
     con.register("_df", df)
     covs = "".join(f", c{j}::DOUBLE c{j}" for j in range(ncov)) + (", p::BIGINT p" if per_series_p else "")
+    ctx = "ctx" in df.columns  # v2: the context rows are flagged, the cutoff is the last of them
+    covs += ", ctx::BOOLEAN ctx" if ctx else ""
     con.execute(f"CREATE OR REPLACE TEMP TABLE panel AS SELECT uid::VARCHAR uid, t::BIGINT t, ts::TIMESTAMP ts, "
                 f"CASE WHEN isfinite(y) THEN y END::DOUBLE y{covs} FROM _df")
     con.unregister("_df")
     con.execute("CREATE OR REPLACE TEMP TABLE cut AS SELECT uid, max(t) c" + (", any_value(p) p" if per_series_p else "")
-                + " FROM panel WHERE y IS NOT NULL GROUP BY uid")
+                + " FROM panel WHERE " + ("ctx" if ctx else "y IS NOT NULL") + " GROUP BY uid")
+
+
+def _fmt(p: int, H: int, ncov: int, groups: list[str], per_series_p: bool = False) -> dict:
+    """The placeholders of features.sql that depend on the period and covariates."""
+    w = windows(p)
+    lags = ", ".join(f"lag(y, {k}) OVER (PARTITION BY uid ORDER BY t)" for k in range(1, w["K"] + 1))
+    pp = "pp.p" if per_series_p else str(w["p"])
+    joins = "JOIN cut pp ON pp.uid = r.uid\n  " if per_series_p else ""
+    if w["p"] > 1:
+        seas = "[s1.y / o.s, s2.y / o.s, list_avg([s1.y, s2.y, s3.y, s4.y]) / o.s]"
+        joins += "\n  ".join(
+            f"LEFT JOIN hist s{k} ON s{k}.uid = r.uid AND s{k}.t = r.t + r.h - ((r.h + {pp} - 1) // {pp} + {k - 1}) * {pp}"
+            for k in range(1, 5))
+        bsn = "s1.y"
+        ph = f"2 * pi() * ((r.t + r.h) % {pp}) / {pp}"
+        fourier = f"sin({ph}), cos({ph}), sin(2 * {ph}), cos(2 * {ph})"
+    else:
+        seas, bsn, fourier = "[]::DOUBLE[]", "NULL", "NULL, NULL, NULL, NULL"
+    if ncov:
+        joins += "\n  LEFT JOIN panel oc ON oc.uid = r.uid AND oc.t = r.t"
+    return dict(H=H, lags=lags, seasonal=seas, seasonal_joins=joins, cov=", ".join(f"yt.c{j}" for j in range(ncov)),
+                covd=", ".join(f"yt.c{j} - oc.c{j}" for j in range(ncov)), bsn=bsn, fourier=fourier,
+                use_tsf="true" if "tsf" in groups else "false", w_mid1=w["w_mid"] - 1, w_long1=w["w_long"] - 1,
+                w_prev=w["w_mid"], w_prev2=2 * w["w_mid"] - 1, m=w["m"], W_ts=w["W_ts"], K=w["K"])
 
 
 def build(con, train: pd.DataFrame, fc: pd.DataFrame, p: int, H: int, ncov: int, groups: list[str],
@@ -93,17 +128,8 @@ def build(con, train: pd.DataFrame, fc: pd.DataFrame, p: int, H: int, ncov: int,
     """Feature tables trx (training rows) and fcx (forecast rows). per_series_p: the panels carry a
     column p, each series' own period for the seasonal features (FETS mixes 15-, 30- and 60-minute
     series); p then only sets the window lengths."""
-    w = windows(p)
     sql = _sql("features.sql")
-    lags = ", ".join(f"lag(y, {k}) OVER (PARTITION BY uid ORDER BY t)" for k in range(1, w["K"] + 1))
-    if w["p"] > 1:
-        seas = "[s1.y / o.s, s2.y / o.s, list_avg([s1.y, s2.y, s3.y, s4.y]) / o.s]"
-        pp = "pp.p" if per_series_p else str(w["p"])
-        joins = ("JOIN cut pp ON pp.uid = r.uid\n  " if per_series_p else "") + "\n  ".join(
-            f"LEFT JOIN hist s{k} ON s{k}.uid = r.uid AND s{k}.t = r.t + r.h - ((r.h + {pp} - 1) // {pp} + {k - 1}) * {pp}"
-            for k in range(1, 5))
-    else:
-        seas, joins = "[]::DOUBLE[]", ""
+    f = _fmt(p, H, ncov, groups, per_series_p)
     info = {}
     for mode, df in (("train", train), ("fc", fc)):
         t0 = time.time()
@@ -118,12 +144,7 @@ def build(con, train: pd.DataFrame, fc: pd.DataFrame, p: int, H: int, ncov: int,
             pc = int(1e6 * min(1.0, R_CAL / max(n_cal, 1)))
             ph = int(1e6 * hs)
             info.update(rate_main=po / 1e6, rate_cal=pc / 1e6, rate_h=ph / 1e6)
-        q = sql.format(mode=mode, H=H, out="trx" if mode == "train" else "fcx", lags=lags, seasonal=seas,
-                       seasonal_joins=joins, cov=", ".join(f"yt.c{j}" for j in range(ncov)),
-                       use_tsf="true" if "tsf" in groups else "false", po=po, pc=pc, ph=ph,
-                       w_mid1=w["w_mid"] - 1, w_long1=w["w_long"] - 1, w_prev=w["w_mid"],
-                       w_prev2=2 * w["w_mid"] - 1, m=w["m"], W_ts=w["W_ts"])
-        con.execute(q)
+        con.execute(sql.format(mode=mode, out="trx" if mode == "train" else "fcx", po=po, pc=pc, ph=ph, **f))
         info[f"{mode}_rows"] = con.execute(f"SELECT count(*) FROM {'trx' if mode == 'train' else 'fcx'}").fetchone()[0]
         info[f"{mode}_s"] = round(time.time() - t0, 1)
     info["nonneg"] = bool(con.execute("SELECT coalesce(min(ytarget), 0) >= 0 FROM trx").fetchone()[0])
@@ -139,18 +160,34 @@ def objective(info: dict) -> dict:
     return {"objective": "Regression"}
 
 
-def fit(con, groups: list[str], H: int, info: dict, max_trees: int = MAX_TREES) -> dict:
+def fit(con, groups: list[str], H: int, info: dict, max_trees: int = MAX_TREES, opt: dict | None = None) -> dict:
+    """opt (v2; empty = v1): target 'level' | 'snaive' | 'last' (y / s, or its difference from the
+    seasonal naive's or the last value's forecast), objective 'auto' (v1's rule) | 'l2' | 'l1' |
+    'huber', params (LightGBM overrides), crit 'loss' (the fit's objective) | 'mae', max_trees."""
+    opt = opt or {}  # target 'drift': the last value plus h times the mean step over the last K lags
+    max_trees = opt.get("max_trees", max_trees)
     x = f"g_{groups[0]}"
     for g in groups[1:]:
         x = f"list_concat({x}, g_{g})"
     nb = min(H, 8)
-    params = json.dumps({**PARAMS, **objective(info)})[1:-1]
+    target = opt.get("target", "level")
+    obj_name = opt.get("objective", "auto")
+    if obj_name == "auto":
+        objd = objective(info) if target == "level" else {"objective": "Regression"}
+    else:
+        objd = {"objective": {"l2": "Regression", "l1": "RegressionL1", "huber": "Huber"}[obj_name]}
+    params = json.dumps({**PARAMS, **opt.get("params", {}), **objd})[1:-1]
     t0 = time.time()
     n_inner, n_cal = con.execute("SELECT count(*) FILTER (WHERE is_inner), count(*) FILTER (WHERE is_cal) FROM trx").fetchone()
     if n_cal < 20:
         raise ValueError(f"too few rows for the calibration ({n_cal})")
-    obj = objective(info)["objective"]
-    if obj == "Regression":
+    obj = objd["objective"]
+    hd = opt.get("params", {}).get("huber_delta", 0.9)
+    if opt.get("crit") == "mae" or obj == "RegressionL1":
+        loss = "abs(stages[k] - ytarget)"
+    elif obj == "Huber":
+        loss = f"CASE WHEN abs(stages[k] - ytarget) <= {hd} THEN 0.5 * (stages[k] - ytarget) ^ 2 ELSE {hd} * (abs(stages[k] - ytarget) - {0.5 * hd}) END"
+    elif obj == "Regression":
         loss = "(stages[k] - ytarget) ^ 2"
     else:  # Tweedie deviance, variance power r
         r = obj["Tweedie"]["variance_power"]
@@ -158,7 +195,7 @@ def fit(con, groups: list[str], H: int, info: dict, max_trees: int = MAX_TREES) 
         loss = (f"2 * (power(ytarget, {2 - r}) / {(1 - r) * (2 - r)} - ytarget * power({mu}, {1 - r}) / {1 - r}"
                 f" + power({mu}, {2 - r}) / {2 - r})")
     fmt = dict(x=x, params=params, H=H, nb=nb, loss=loss, band="d" if BAND == "d" else "1.0",
-               weight="s" if WEIGHT == "s" else "1.0")
+               weight="s" if WEIGHT == "s" else "1.0", tb={"level": "0", "snaive": "b_sn", "last": "b_last", "drift": "b_drift"}[target])
     con.execute(_sql("train.sql", None).split("CREATE OR REPLACE TEMP TABLE m_val")[0].format(**fmt))
     if n_inner >= 50:
         for n_val in (FIRST_TREES, max_trees):
@@ -175,7 +212,7 @@ def fit(con, groups: list[str], H: int, info: dict, max_trees: int = MAX_TREES) 
     con.execute(_sql("train.sql", "final").format(**fmt))
     qt = {int(b): np.array(q) for b, q in con.execute("SELECT b, q FROM qt").fetchall()}
     qf = con.execute("SELECT uid, h, s, d, pred FROM qf").df()
-    return {"qf": qf, "qt": qt, "best": int(best), "nb": nb, "inner_rows": int(n_inner), "fit_s": round(time.time() - t0, 1),
+    return {"qf": qf, "qt": qt, "best": int(best), "nb": nb, "inner_rows": int(n_inner), "tb": fmt["tb"], "fit_s": round(time.time() - t0, 1),
             "train_rows": int(con.execute("SELECT count(*) FROM tr").fetchone()[0])}
 
 
@@ -215,21 +252,9 @@ def cube(out: pd.DataFrame, uids: list[str], H: int) -> np.ndarray:
 def features_fc(con, fc: pd.DataFrame, p: int, H: int, ncov: int, groups: list[str]) -> None:
     """Rebuild fcx alone (mode 'fc') for another batch of forecast windows, the model kept: the
     same features.sql as build() (large test splits are forecast in batches)."""
-    w = windows(p)
-    lags = ", ".join(f"lag(y, {k}) OVER (PARTITION BY uid ORDER BY t)" for k in range(1, w["K"] + 1))
-    if w["p"] > 1:
-        seas = "[s1.y / o.s, s2.y / o.s, list_avg([s1.y, s2.y, s3.y, s4.y]) / o.s]"
-        joins = "\n  ".join(
-            f"LEFT JOIN hist s{k} ON s{k}.uid = r.uid AND s{k}.t = r.t + r.h - ((r.h + {w['p']} - 1) // {w['p']} + {k - 1}) * {w['p']}"
-            for k in range(1, 5))
-    else:
-        seas, joins = "[]::DOUBLE[]", ""
     _panel(con, fc, ncov)
-    con.execute(_sql("features.sql").format(
-        mode="fc", H=H, out="fcx", lags=lags, seasonal=seas, seasonal_joins=joins,
-        cov=", ".join(f"yt.c{j}" for j in range(ncov)), use_tsf="true" if "tsf" in groups else "false",
-        po=1_000_000, pc=1_000_000, ph=1_000_000, w_mid1=w["w_mid"] - 1, w_long1=w["w_long"] - 1,
-        w_prev=w["w_mid"], w_prev2=2 * w["w_mid"] - 1, m=w["m"], W_ts=w["W_ts"]))
+    con.execute(_sql("features.sql").format(mode="fc", out="fcx", po=1_000_000, pc=1_000_000, ph=1_000_000,
+                                            **_fmt(p, H, ncov, groups)))
 
 
 def predict(con, groups: list[str], res: dict) -> dict:
@@ -239,6 +264,6 @@ def predict(con, groups: list[str], res: dict) -> dict:
         x = f"list_concat({x}, g_{g})"
     pre = _sql("train.sql", None).split("CREATE OR REPLACE TEMP TABLE m_val")[0]
     fx = [s for s in pre.split(";") if "TABLE fx" in s][0]
-    con.execute(fx.format(x=x))
-    qf = con.execute("SELECT fx.uid, fx.h, fx.s, fx.d, ml_predict(m.model, fx.x) pred FROM fx, m").df()
+    con.execute(fx.format(x=x, tb=res.get("tb", "0")))
+    qf = con.execute("SELECT fx.uid, fx.h, fx.s, fx.d, fx.base + ml_predict(m.model, fx.x) pred FROM fx, m").df()
     return {**res, "qf": qf}

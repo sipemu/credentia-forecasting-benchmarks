@@ -1,0 +1,6 @@
+[{"name": "v1", "groups": ["base","lags","seas","int","trend","cal","cov"]},
+ {"name": "level_x2", "groups": ["base","lags","seas","int","trend","cal","cov","x2","covd"]},
+ {"name": "snaive_x2", "groups": ["base","lags","seas","int","trend","cal","cov","x2","covd"], "opt": {"target": "snaive"}},
+ {"name": "drift_x2", "groups": ["base","lags","seas","int","trend","cal","cov","x2","covd"], "opt": {"target": "drift"}},
+ {"name": "level_x2_hp2", "groups": ["base","lags","seas","int","trend","cal","cov","x2","covd"], "opt": {"params": {"learning_rate": 0.03, "num_leaves": 31, "min_child_samples": 50, "colsample_bytree": 0.8}, "max_trees": 1000}},
+ {"name": "snaive_x2_hp2", "groups": ["base","lags","seas","int","trend","cal","cov","x2","covd"], "opt": {"target": "snaive", "params": {"learning_rate": 0.03, "num_leaves": 31, "min_child_samples": 50, "colsample_bytree": 0.8}, "max_trees": 1000}}]

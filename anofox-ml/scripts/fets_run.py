@@ -71,7 +71,8 @@ def local_ts(s) -> np.ndarray:
 def frame(s, sid, uid, start, ctx, h, shift, cov_names, names, p, ts):
     n = ctx + h
     d = {"uid": np.full(n, uid, dtype=object), "t": np.arange(start, start + n), "ts": ts[start:start + n],
-         "y": np.concatenate([s.y[start:start + ctx], np.full(h, np.nan)]), "p": np.full(n, p)}
+         "y": np.concatenate([s.y[start:start + ctx], np.full(h, np.nan)]), "p": np.full(n, p),
+         "ctx": np.arange(n) < ctx}
     w = s.raw_weather(start, ctx, h, shift)
     for j, c in enumerate(cov_names):
         d[f"c{j}"] = np.full(n, np.nan)
@@ -105,17 +106,17 @@ def run_h(h, split, candidates, sers, cov_names, threads):
     fc = pd.concat(fc, ignore_index=True)
     con = mlcore.connect(threads=threads, memory="20GB")
     mlcore.PARAMS["n_jobs"] = threads
-    allg = sorted({g for c in candidates for g in c}, key=mlcore.GROUPS.index)
+    allg = sorted({g for c in candidates for g in mlcore.parse(c)[1]}, key=mlcore.GROUPS.index)
     info = mlcore.build(con, train, fc, P_WINDOWS, h, len(cov_names), allg, per_series_p=True)
     info["build_total_s"] = round(time.time() - t0, 1)
     out = {}
-    for cand in candidates:
-        cand = [g for g in mlcore.GROUPS if g in cand]
-        res = mlcore.fit(con, cand, h, info)
+    for c in candidates:
+        key, cand, opt = mlcore.parse(c)
+        res = mlcore.fit(con, cand, h, info, opt=opt)
         q = mlcore.compose(res, h, info["nonneg"])
         q = q.sort_values(["uid", "h"])
-        out["+".join(cand)] = (q, res)
-        print(json.dumps({"h": h, "candidate": "+".join(cand), "best_trees": res["best"], "fit_s": res["fit_s"],
+        out[key] = (q, res)
+        print(json.dumps({"h": h, "candidate": key, "best_trees": res["best"], "fit_s": res["fit_s"],
                           "train_rows": res["train_rows"], **{k: info[k] for k in ("build_total_s", "nonneg")}}),
               file=sys.stderr, flush=True)
     con.close()
@@ -160,7 +161,8 @@ def main():
     if a.split == "eval":
         if not a.choices:
             sys.exit("the evaluation run needs the frozen choices")
-        candidates = [json.loads(Path(a.choices).read_text())["groups"]]
+        ch = json.loads(Path(a.choices).read_text())
+        candidates = [ch["candidate"] if "candidate" in ch else ch["groups"]]
     else:
         candidates = json.loads(a.candidates)
     out = OUT / a.name
@@ -178,7 +180,7 @@ def main():
     path = out / "results.csv"
     done = set(pd.read_csv(path)[["candidate", "horizon"]].itertuples(index=False, name=None)) if path.exists() else set()
     for h in [int(x) for x in a.hs.split(",")]:
-        todo = [c for c in candidates if ("+".join(g for g in mlcore.GROUPS if g in c), h) not in done]
+        todo = [c for c in candidates if (mlcore.parse(c)[0], h) not in done]
         if not todo:
             continue
         res, meta, info = run_h(h, a.split, todo, sers, cov_names, a.threads)

@@ -54,3 +54,15 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-09T12:45:19Z,fets,aml-f2,anofox_ml FETS dev search round 1: each group dropped (8 candidates),validation,767.2,4935.7,753.9,0
 2026-12-09T12:58:33Z,fets,aml-f3,"anofox_ml FETS dev search round 2: each group of [""base"",""lags"",""roll"",""seas"",""trend"",""cal"",""cov"",""tsf""] dropped",validation,681.7,4572.7,821.0,0
 2026-12-09T13:19:07Z,fets,aml-ftest,"anofox_ml FETS evaluation run (frozen groups 80e374d), 35 shifts x 9 settings x 30 series",test,173.5,943.1,148.1,0
+2026-12-09T14:21:24Z,fev-bench,v2-0,"anofox_ml v2 smoke: targets level/snaive/last, extra features, origin at the cutoff; 6 tasks",validation,121.8,648.3,57.7,0
+2026-12-09T14:24:00Z,fev-bench,v2-1,"anofox_ml v2 round A: targets level/snaive/drift, extra features, hyperparameters 2; origin at the cutoff (6 candidates)",validation,3902.1,37259.5,2845.0,0
+2026-12-09T15:29:42Z,fev-bench,v2-2,"anofox_ml v2 round B: 400k+100k training rows, level/snaive targets with x2, blends with the seasonal naive (0.5, 0.75)",validation,2548.4,23831.3,1373.5,0
+2026-12-09T16:12:54Z,fev-bench,v2-3,"anofox_ml v2 round C: level target + x2, 400k+100k rows, blends 0.75/0.5/0.25 with per-window scores (for the per-task weight rule)",validation,1091.4,10337.5,678.3,0
+2026-12-09T16:31:48Z,fev-bench,v2-test,anofox_ml v2 fev-bench test run (frozen 73df79f),test,1853.0,11436.6,800.4,143
+2026-12-09T17:02:46Z,fev-bench,v2-test,"anofox_ml v2 fev-bench test run, resumed for m5_1D alone (its worker died without a Python error in the first run; one worker)",test,93.4,368.2,53.7,0
+2026-12-09T17:14:21Z,gift-eval,v2-g1,"anofox_ml v2 GIFT round A: level/snaive targets + x2, 400k+100k rows, blends with the seasonal naive, 3 folds of windows",validation,1995.2,24894.7,1195.2,0
+2026-12-09T17:47:57Z,gift-eval,v2-g1,"anofox_ml v2 GIFT round A, resumed for the configurations that failed on an empty fold (fewer than 3 windows)",validation,4.2,9.8,3.9,0
+2026-12-09T17:48:18Z,gift-eval,v2-gtest,anofox_ml v2 GIFT-Eval test run (frozen),test,2209.9,18317.8,910.6,0
+2026-12-09T18:25:57Z,fets,v2-f1,"anofox_ml v2 FETS development: v1 groups (origin fix, 400k rows), + x2/covd, snaive target, hyperparameters 2, L1",validation,1067.4,8874.8,795.2,0
+2026-12-09T18:44:09Z,fets,v2-f2,anofox_ml v2 FETS development round 2: snaive target + hyperparameters 2; level + smaller trees (hp3),validation,501.9,4347.4,334.8,0
+2026-12-09T18:52:47Z,fets,v2-ftest,anofox_ml v2 FETS evaluation run (frozen),test,315.3,2351.8,203.2,0

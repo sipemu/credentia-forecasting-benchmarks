@@ -1,16 +1,22 @@
-# anofox_ml: status
+# anofox_ml: status (resume from here)
 
-All stages done (branch `anofox-ml`, not pushed). Results and method: `README.md`; every
-iteration: `../ledger/iterations.md` ("anofox_ml"); costs: rows `aml-*` of `../ledger/runs.csv`.
+v1: done and merged (README "v1"). **v2** (branch `anofox-ml-v2`, not pushed): a real model
+development on the validation windows, then one new test run per benchmark, reported as a
+second entry ("v2, developed after v1's test results were known; all v2 choices made on
+validation windows only"). Iterations: `../ledger/iterations.md` "anofox_ml v2"; runs `v2-*`.
 
-| Stage | State |
-|---|---|
-| Pipeline, smoke tests, development fixes (aml-0 .. aml-2) | done |
-| fev-bench search (`runs/s2`, 3 rounds), frozen (ec8ba51), test run | done: 52 of 60, SQL skill 14.4% |
-| GIFT-Eval search (`runs/s1`, 2 rounds), frozen (ea3394a), test run | done: 151 of 179, CRPS 0.622 |
-| FETS development search (`runs/s1`), frozen (80e374d), evaluation run | done: 11 of 11, 16 of 18 |
-| READMEs (this directory, top level) | done |
+## v2 code changes (all optional per candidate, v1 = defaults)
 
-Not committed (gitignored): `*/runs/` (full run outputs), logs, `.duckdb_ext/`,
-`../fets/results/scores_anofox_ml.parquet` (regenerate: `FETS_MODEL=anofox_ml score.py`; the
-evaluation forecast CSV, 287 MB, was deleted after scoring: rerun `fets_run.py --split eval`).
+- Candidates may be dicts `{"name", "groups", "opt"}` (`mlcore.parse`); opt: target
+  level | snaive | last | drift (difference from a baseline forecast), objective auto | l2 | l1 |
+  huber, LightGBM params, crit loss | mae, max_trees.
+- New groups x2 (first difference, change of the w_mid mean, 10/90% quantiles, Fourier terms of
+  the target's phase) and covd (covariate change from T to the target).
+- Defect fix: panels flag context rows (`ctx`); the forecast origin is the window's cutoff even
+  when the context ends in missing values; no naive fill for empty contexts.
+
+## Stages
+
+All v2 stages done (branch `anofox-ml-v2`, not pushed): fev frozen 73df79f, test c0f807e;
+GIFT-Eval frozen a818847, test ae850e2; FETS frozen aa7548c, evaluation run; READMEs updated.
+Results: README "v2". Not committed: `*/runs/`, `../fets/results/scores_anofox_ml*.parquet`.

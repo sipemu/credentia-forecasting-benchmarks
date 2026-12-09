@@ -1,0 +1,44 @@
+{
+ "candidate": {
+  "name": "anofox_ml_v2",
+  "groups": [
+   "base",
+   "lags",
+   "roll",
+   "seas",
+   "trend",
+   "cal",
+   "cov",
+   "tsf",
+   "x2",
+   "covd"
+  ],
+  "opt": {
+   "params": {
+    "learning_rate": 0.03,
+    "num_leaves": 31,
+    "min_child_samples": 50,
+    "colsample_bytree": 0.8
+   },
+   "max_trees": 1000
+  }
+ },
+ "env": {
+  "ANOFOX_R_MAIN": "400000",
+  "ANOFOX_R_CAL": "100000",
+  "ANOFOX_FETS_ID": "1"
+ },
+ "label": "v2, developed after v1's test results were known; all v2 choices made on the development split only",
+ "development": {
+  "NRMSE / naive (geometric mean over 1,008 windows)": {
+   "v1 frozen": 0.718,
+   "v1 groups, origin fix, 400k rows": 0.706,
+   "+ x2, covd": 0.713,
+   "snaive target + x2": 0.698,
+   "+ x2, lr 0.03, 31 leaves, min 50 per leaf, 80% features": 0.693,
+   "same, snaive target": 0.723,
+   "15 leaves, min 100, 60% features": 0.707,
+   "L1": 0.731
+  }
+ }
+}
