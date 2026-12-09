@@ -220,3 +220,11 @@ trend 0.861, cal 0.861, cov 0.903). **fev-bench frozen**: groups base, lags, sea
 cal, cov (`anofox-ml/fev-bench/frozen_choices.json`, `search_log.csv`); validation SQL / naive
 0.825, MASE / naive 0.917 (credentia's validation: 0.665). The test windows are forecast once
 by `fev_run.py --split test --choices anofox-ml/fev-bench/frozen_choices.json`.
+
+### fev-bench test run (single shot, aml-test)
+
+The frozen groups on the 100 tasks' test windows, once (no failure, no restart): 12.8 minutes
+wall, 1.9 CPU-hours. Position 52 of 60 by SQL win rate (19.4%), skill score 14.4%
+(credentia 47th, 30.4%); MASE: 52nd, skill 3.1%. On the 30 covariate tasks 47th, skill 20.6%
+(credentia 35.0%). Validation predicted a skill of about 17% (SQL / naive 0.825).
+`anofox-ml/fev-bench/test_summaries.csv`, `leaderboard_*.csv`, `ranks_by_task.csv`.

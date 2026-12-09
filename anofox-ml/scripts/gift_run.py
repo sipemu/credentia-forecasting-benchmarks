@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import multiprocessing as mp
+import os
 import sys
 import time
 import traceback
@@ -35,22 +36,20 @@ import mlcore  # noqa: E402
 
 OUT = HERE.parent / "gift-eval" / "runs"
 AGE_CAP_CTX = 1100  # forecast contexts keep at least this many rows (as fev_run.py)
+BATCH = int(os.environ.get("ANOFOX_BATCH", 3000))  # forecast windows per feature batch (one batch on the 30 validation windows)
 
 
 def timestamps(start, n: int) -> np.ndarray:
     return pd.period_range(start, periods=n, freq=start.freq).to_timestamp().to_numpy()
 
 
-def panels(cfg: gift.Config, p: int):
-    """train: every series before its first window cutoff of the split; fc: per selected window
-    (uid '<window>|<item>') the context tail and the h future steps."""
+def train_panel(cfg: gift.Config, p: int):
+    """Every series before its first window cutoff of the split (positions since its start)."""
     series = {e["item_id"]: e for e in cfg.ds.gluonts_dataset}
     if len(series) != len(cfg.ds.gluonts_dataset):
         raise ValueError("item ids are not unique")
     h = cfg.h
     back = h * cfg.ds.windows + (h * cfg.windows if cfg.split == "validation" else 0)
-    w = mlcore.windows(p)
-    keep = max(AGE_CAP_CTX, 2 * w["w_long"], 4 * w["p"] + 2, 2 * w["w_mid"], w["W_ts"]) + 5
     uid, t, ts, y = [], [], [], []
     first = {}
     for item, e in series.items():
@@ -65,9 +64,17 @@ def panels(cfg: gift.Config, p: int):
         y.append(full[:c0])
     train = pd.DataFrame({"uid": np.concatenate(uid), "t": np.concatenate(t), "ts": np.concatenate(ts),
                           "y": np.concatenate(y)})
-    train = mlcore.cap_history(train, p, h)
-    uid, t, ts, y, order, ctxs = [], [], [], [], [], []
-    for i, (inp, _) in enumerate(cfg.pairs):
+    return mlcore.cap_history(train, p, h), series, first
+
+
+def fc_panel(cfg: gift.Config, p: int, series: dict, first: dict, idx: range):
+    """The selected windows idx (uid '<window>|<item>'): the context tail and the h future steps."""
+    h = cfg.h
+    w = mlcore.windows(p)
+    keep = max(AGE_CAP_CTX, 2 * w["w_long"], 4 * w["p"] + 2, 2 * w["w_mid"], w["W_ts"]) + 5
+    uid, t, ts, y, order = [], [], [], [], []
+    for i in idx:
+        inp = cfg.pairs[i][0]
         e = series[inp["item_id"]]
         yc = np.asarray(inp["target"], dtype=float)
         c = (inp["start"] - e["start"]).n + len(yc)
@@ -81,10 +88,9 @@ def panels(cfg: gift.Config, p: int):
         ts.append(timestamps(e["start"] + (c - len(ctx)), n))
         y.append(np.concatenate([ctx, np.full(h, np.nan)]))
         order.append(u)
-        ctxs.append(yc)
     fc = pd.DataFrame({"uid": np.concatenate(uid), "t": np.concatenate(t), "ts": np.concatenate(ts),
                        "y": np.concatenate(y)})
-    return train, fc, order, ctxs
+    return fc, order
 
 
 def naive_fill(q: np.ndarray, cfg: gift.Config, nq: np.ndarray) -> tuple[np.ndarray, int]:
@@ -98,7 +104,11 @@ def run_config(name, term, key, split, sample, candidates, threads) -> list[dict
     t0 = time.time()
     cfg = gift.Config(name, term, split).select(sample)
     p = period_of(cfg.freq, None)
-    train, fc, order, _ = panels(cfg, p)
+    train, series, first = train_panel(cfg, p)
+    batches = [range(i, min(i + BATCH, len(cfg.pairs))) for i in range(0, len(cfg.pairs), BATCH)]
+    if len(batches) > 1 and len(candidates) > 1:
+        raise ValueError("several forecast batches need a single candidate")
+    fc, order = fc_panel(cfg, p, series, first, batches[0])
     con = mlcore.connect(threads=threads, memory="10GB")
     mlcore.PARAMS["n_jobs"] = threads
     allg = sorted({g for c in candidates for g in c}, key=mlcore.GROUPS.index)
@@ -116,8 +126,13 @@ def run_config(name, term, key, split, sample, candidates, threads) -> list[dict
             continue
         t1 = time.time()
         res = mlcore.fit(con, list(eff), cfg.h, info)
-        out = mlcore.compose(res, cfg.h, info["nonneg"])
-        q, nfill = naive_fill(mlcore.cube(out, order, cfg.h), cfg, nq.copy())
+        outs, orders = [mlcore.compose(res, cfg.h, info["nonneg"])], list(order)
+        for b in batches[1:]:  # test splits with many windows: the same model, batch by batch
+            fcb, ob = fc_panel(cfg, p, series, first, b)
+            mlcore.features_fc(con, fcb, p, cfg.h, 0, list(eff))
+            outs.append(mlcore.compose(mlcore.predict(con, list(eff), res), cfg.h, info["nonneg"]))
+            orders += ob
+        q, nfill = naive_fill(mlcore.cube(pd.concat(outs, ignore_index=True), orders, cfg.h), cfg, nq.copy())
         sc = cfg.score(q)
         row = {"config": key, "candidate": "+".join(cand), "split": split, "windows": len(order), "h": cfg.h,
                "period": p, **sc, "MASE_snaive": sn["MASE"], "CRPS_snaive": sn["CRPS"], "best_trees": res["best"],

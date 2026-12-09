@@ -210,3 +210,35 @@ def cube(out: pd.DataFrame, uids: list[str], H: int) -> np.ndarray:
     for j, a in enumerate(QUANTILES):
         arr[i, j, h] = out[str(a)].to_numpy()[ok]
     return arr
+
+
+def features_fc(con, fc: pd.DataFrame, p: int, H: int, ncov: int, groups: list[str]) -> None:
+    """Rebuild fcx alone (mode 'fc') for another batch of forecast windows, the model kept: the
+    same features.sql as build() (large test splits are forecast in batches)."""
+    w = windows(p)
+    lags = ", ".join(f"lag(y, {k}) OVER (PARTITION BY uid ORDER BY t)" for k in range(1, w["K"] + 1))
+    if w["p"] > 1:
+        seas = "[s1.y / o.s, s2.y / o.s, list_avg([s1.y, s2.y, s3.y, s4.y]) / o.s]"
+        joins = "\n  ".join(
+            f"LEFT JOIN hist s{k} ON s{k}.uid = r.uid AND s{k}.t = r.t + r.h - ((r.h + {w['p']} - 1) // {w['p']} + {k - 1}) * {w['p']}"
+            for k in range(1, 5))
+    else:
+        seas, joins = "[]::DOUBLE[]", ""
+    _panel(con, fc, ncov)
+    con.execute(_sql("features.sql").format(
+        mode="fc", H=H, out="fcx", lags=lags, seasonal=seas, seasonal_joins=joins,
+        cov=", ".join(f"yt.c{j}" for j in range(ncov)), use_tsf="true" if "tsf" in groups else "false",
+        po=1_000_000, pc=1_000_000, ph=1_000_000, w_mid1=w["w_mid"] - 1, w_long1=w["w_long"] - 1,
+        w_prev=w["w_mid"], w_prev2=2 * w["w_mid"] - 1, m=w["m"], W_ts=w["W_ts"]))
+
+
+def predict(con, groups: list[str], res: dict) -> dict:
+    """The fitted model (table m) on the current fcx: res with a new qf (compose() as before)."""
+    x = f"g_{groups[0]}"
+    for g in groups[1:]:
+        x = f"list_concat({x}, g_{g})"
+    pre = _sql("train.sql", None).split("CREATE OR REPLACE TEMP TABLE m_val")[0]
+    fx = [s for s in pre.split(";") if "TABLE fx" in s][0]
+    con.execute(fx.format(x=x))
+    qf = con.execute("SELECT fx.uid, fx.h, fx.s, fx.d, ml_predict(m.model, fx.x) pred FROM fx, m").df()
+    return {**res, "qf": qf}
