@@ -86,6 +86,62 @@ defects); its choices are validation-only, but the menu of options was informed 
 results. The per-task weights are chosen on 1-3 validation windows (fev), so some choices are
 noise; the leave-one-window-out check estimates that, but on the same tasks.
 
+## v3 (GIFT-Eval only): a thorough model development
+
+**v3, developed after v1's and v2's test results were known; all v3 choices on validation windows
+only.** v1's and v2's results stay as they were. One test run (`gift-eval/frozen_choices_v3.json`,
+committed before it; iterations in `../ledger/iterations.md`, "anofox_ml v3 (GIFT-Eval)").
+
+| GIFT-Eval (leaderboard with v1, v2, v3, credentia: 181 models) | MASE | CRPS | Position (mean CRPS rank) |
+|---|---|---|---|
+| Chronos-2 | 0.698 | 0.485 | 88 |
+| **anofox_ml v3** | **1.028** | **0.598** | **144** |
+| PatchTST | 0.849 | 0.587 | 145 |
+| credentia | 0.835 | 0.593 | 146 |
+| TFT | 0.915 | 0.605 | 147 |
+| anofox_ml v1 | 1.039 | 0.622 | 152 |
+| anofox_ml v2 | 1.023 | 0.638 | 160 |
+| AutoARIMA | 1.074 | 0.912 | 170 |
+| Seasonal Naive | 1.000 | 1.000 | 176 |
+
+v3 ranks just ahead of credentia and PatchTST by mean CRPS rank (its geometric-mean CRPS, 0.598,
+is slightly above theirs: more configurations won, some lost by more); its point forecasts
+remain weak (MASE above the seasonal naive's).
+
+How it was developed (`gift-eval/v3_search_log.json`, `v3_validation_*.csv`):
+
+- **More validation evidence**: 90 sampled validation windows per configuration (gift.py's
+  validation split; all where fewer) instead of 30, each scored also on 3 folds of the windows;
+  a choice had to beat the incumbent in at least 2 of the 3 folds. Search runs used 150,000 +
+  50,000 training rows for speed; the row count was a round of its own.
+- **Round 1, targets and objectives** (7 candidates): the seasonal-naive-relative target with an
+  L1 objective 0.704 (MASE 0.851) against v1/v2's level target 0.710 (1.078); per frequency
+  group the level target stayed best for sub-hourly data (0.694 vs 0.729).
+- **Round 2, features and quantiles** (11 candidates per part): direct quantile models for 0.1
+  and 0.9 (0.654 vs 0.689 with the conformal band, every fold) and all 116 ts_features (0.682)
+  for the non-sub-hourly configurations; a trend-residual / level-shift / seasonal-profile group
+  (x3) for the sub-hourly ones (0.684 vs 0.692).
+- **Rounds 3-5** (one chain, `scripts/gift_v3_search.py`): combinations, hyperparameters
+  (learning rate, leaves, rows per leaf, feature fraction, L2), training rows (400,000 + 100,000
+  helped only the sub-hourly part, 0.6883 vs 0.6885 in 2 folds; the rest kept 150,000 + 50,000).
+- **Calibration and blends**: a width factor of 1.1 on the direct quantiles (0.6455 vs 0.6474,
+  every fold); blends with the seasonal naive and per-configuration weights did not pay (under
+  1% left out, and v2's per-configuration weights had not carried over).
+
+Frozen v3: **sub-hourly** (36 configurations): level target, groups base, lags, roll, seas,
+trend, cal, tsf, x3, 63 leaves with at least 100 rows per leaf, 60% of the features, L2
+regularisation 1, 400,000 + 100,000 rows, conformal band. **The rest** (61): difference from
+the seasonal naive's forecast with an L1 objective, direct 0.1 / 0.9 quantile models (width
+factor 1.1), groups base, lags, roll, seas, trend, cal, tsf, x2 and all 116 ts_features,
+150,000 + 50,000 rows. Validation CRPS / naive over the 97 configurations 0.661, MASE 0.987
+(v2's frozen model: 0.696 / 0.999 on 30 windows).
+
+Costs: development 124.7 CPU-hours, 12.4 hours wall (14 runs, of which two stopped: a first
+round 1 with 400,000 rows, too slow, and a round 4 restarted without a slow 127-leaf candidate);
+test run 9.9 CPU-hours, 1.1 hours wall (two parts with their own row counts). Not tried: cross-
+series aggregates beyond the seasonal profile, quantile models at all nine levels (three fits
+cover 0.1 / 0.5 / 0.9; the others by normal spacing).
+
 ## The model
 
 Per panel (all series of a task or configuration):

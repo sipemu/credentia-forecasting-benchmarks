@@ -368,3 +368,62 @@ CPU-hours. All 28 series: median NRMSE 0.524, nCRPS 0.644, mean rank 7.14, 10th 
 fev-bench: SQL skill 26.7% (v1 14.4%), MASE skill 17.8% (v1 3.1%), win rate unchanged (53rd
 of 61). GIFT-Eval: CRPS 0.638 (v1 0.622), worse; MASE 1.023 (1.039). FETS: better (10th of 12,
 12th of 19 with weather). Costs: development 32.7 CPU-hours, test runs 9.6 CPU-hours.
+
+# anofox_ml v3 (GIFT-Eval)
+
+v3, developed after v1's and v2's test results were known; all v3 choices on validation windows
+only. 90 sampled validation windows per configuration (gift.py's validation split; all where
+fewer), each also scored on 3 folds (window i mod 3) to reject choices that only fit noise.
+Aggregate: geometric mean over configurations of CRPS (and MASE) relative to the seasonal naive
+(`anofox-ml/scripts/gift_v3_eval.py`, overall, per frequency group, per fold). The search runs
+use 150,000 + 50,000 training rows for speed (a first round 1 with 400,000 + 100,000 rows was
+stopped after 40 minutes, 5 of 97 configurations: too slow for several rounds); the row count
+is a round of its own at the end. Runs `v3-*`.
+
+### v3-1: round 1, targets and objectives (7 candidates, v2's groups + x2)
+
+CRPS / naive (MASE / naive), stable in all 3 folds unless noted: snaive target with L1 0.704
+(0.851), with Huber 0.704 (0.888), level (v1's rule: L2, Tweedie on intermittent panels) 0.710
+(1.078), snaive L2 0.718 (1.056), last-value target 0.727, level L2 0.735, drift 1.094. Width
+factor 0.8 on the quantiles: -0.0003 to -0.003; blends with the naive: worse. Per frequency group:
+sub-hourly (36 configurations) level 0.694 vs snaive L1 0.729 (better in all folds); daily (15)
+snaive L1 0.601 vs level 0.626; hourly (31) snaive Huber 0.680 / L1 0.681 vs level 0.703;
+weekly-monthly (13) snaive L1 0.840 vs level 0.908; quarterly-yearly (2) snaive Huber 0.631.
+Next rounds: level target for the sub-hourly group, snaive target + L1 for the rest.
+
+### v3-2: round 2, features and direct quantiles (11 candidates per part)
+
+Not sub-hourly (61 configurations, snaive target + L1; reference 0.689): direct quantile models
+for 0.1 / 0.9 instead of the conformal band 0.654 (better in all folds), all 116 ts_features
+0.682, without roll 0.685, without x2 0.686, + x3 0.687, without tsf 0.687; without cal 0.713,
+without seas 0.761. Sub-hourly (36, level target; reference 0.692): + x3 0.684 (all folds),
+without x2 0.687, without roll 0.691; direct quantiles 0.699 and all ts_features 0.702 worse.
+Rounds 3-5 run as one chain (`anofox-ml/scripts/gift_v3_search.py`, decisions in
+`anofox-ml/gift-eval/v3_search_log.json`): a winner must beat the incumbent in 2 of 3 folds.
+
+### v3-3 to v3-5: rounds 3-5 (chained), calibration; GIFT-Eval v3 frozen
+
+Not sub-hourly (61 configurations; base: snaive target, L1, direct quantiles): round 3 + all
+116 ts_features 0.649 (+ x3 0.652, without roll and x2 0.656, reference 0.655); round 4
+hyperparameters: learning rate 0.03 / 31 leaves / 50 per leaf / 80% features 0.652, 100 per
+leaf / 60% features / L2 regularisation 1 0.656, the default (0.05, 63 leaves) 0.647 kept (a
+127-leaf candidate was dropped after 40 minutes: too slow for the budget; the round restarted
+without it, finished pairs kept); round 5 400,000 + 100,000 rows 0.648 vs 0.647: the 150,000 +
+50,000 rows kept. Width factor on the direct quantiles: 1.1 0.6455 (better in all 3 folds; 0.9
+0.651); blends with the naive worse (0.9: 0.656); per-configuration weights left one fold out
+0.669 vs 0.673 for the model alone (fold-mean scale): under 1%, and v2's per-configuration
+weights did not carry over to the test windows, so none.
+Sub-hourly (36; base: level target, + x3): round 3 without x2 0.688 (tie with the reference,
+better in 2 folds); round 4 100 per leaf / 60% features / L2 1 0.6885 vs 0.691 (2 folds); round
+5 400,000 + 100,000 rows 0.6883 (2 folds) kept; width factor 1, no blend.
+**GIFT-Eval v3 frozen** (`anofox-ml/gift-eval/frozen_choices_v3.json`): two parts with their
+own candidate and rows; validation CRPS / naive over all 97 configurations 0.661, MASE / naive
+0.987 (90 windows; v2's frozen model 0.696 / 0.999 on its 30 windows).
+
+### GIFT-Eval v3 test run (single shot, v3-test, two parts)
+
+The frozen v3 on the 371,330 test windows, once, as two runs with their own training rows (61
+configurations, then the 36 sub-hourly ones); no failure, no naive fill. 1.1 hours wall, 9.9
+CPU-hours. Position 144 of 181 by mean CRPS rank (credentia 146th in the same table, v1 152nd,
+v2 160th), MASE 1.028, CRPS 0.598 relative to the seasonal naive. Development total: 124.7
+CPU-hours, 12.4 hours wall. `anofox-ml/gift-eval/test_scores_v3.csv`, `leaderboard_v3.csv`.

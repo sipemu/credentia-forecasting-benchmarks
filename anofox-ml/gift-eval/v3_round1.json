@@ -1,0 +1,241 @@
+[
+ {
+  "name": "lvl",
+  "groups": [
+   "base",
+   "lags",
+   "roll",
+   "seas",
+   "trend",
+   "cal",
+   "tsf",
+   "x2"
+  ],
+  "opt": {
+   "post": [
+    [
+     1.0,
+     0.8
+    ],
+    [
+     1.0,
+     1.2
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.5,
+     1.0
+    ]
+   ]
+  }
+ },
+ {
+  "name": "sn",
+  "groups": [
+   "base",
+   "lags",
+   "roll",
+   "seas",
+   "trend",
+   "cal",
+   "tsf",
+   "x2"
+  ],
+  "opt": {
+   "target": "snaive",
+   "post": [
+    [
+     1.0,
+     0.8
+    ],
+    [
+     1.0,
+     1.2
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.5,
+     1.0
+    ]
+   ]
+  }
+ },
+ {
+  "name": "last",
+  "groups": [
+   "base",
+   "lags",
+   "roll",
+   "seas",
+   "trend",
+   "cal",
+   "tsf",
+   "x2"
+  ],
+  "opt": {
+   "target": "last",
+   "post": [
+    [
+     1.0,
+     0.8
+    ],
+    [
+     1.0,
+     1.2
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.5,
+     1.0
+    ]
+   ]
+  }
+ },
+ {
+  "name": "drift",
+  "groups": [
+   "base",
+   "lags",
+   "roll",
+   "seas",
+   "trend",
+   "cal",
+   "tsf",
+   "x2"
+  ],
+  "opt": {
+   "target": "drift",
+   "post": [
+    [
+     1.0,
+     0.8
+    ],
+    [
+     1.0,
+     1.2
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.5,
+     1.0
+    ]
+   ]
+  }
+ },
+ {
+  "name": "sn_huber",
+  "groups": [
+   "base",
+   "lags",
+   "roll",
+   "seas",
+   "trend",
+   "cal",
+   "tsf",
+   "x2"
+  ],
+  "opt": {
+   "target": "snaive",
+   "objective": "huber",
+   "post": [
+    [
+     1.0,
+     0.8
+    ],
+    [
+     1.0,
+     1.2
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.5,
+     1.0
+    ]
+   ]
+  }
+ },
+ {
+  "name": "sn_l1",
+  "groups": [
+   "base",
+   "lags",
+   "roll",
+   "seas",
+   "trend",
+   "cal",
+   "tsf",
+   "x2"
+  ],
+  "opt": {
+   "target": "snaive",
+   "objective": "l1",
+   "post": [
+    [
+     1.0,
+     0.8
+    ],
+    [
+     1.0,
+     1.2
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.5,
+     1.0
+    ]
+   ]
+  }
+ },
+ {
+  "name": "lvl_l2",
+  "groups": [
+   "base",
+   "lags",
+   "roll",
+   "seas",
+   "trend",
+   "cal",
+   "tsf",
+   "x2"
+  ],
+  "opt": {
+   "objective": "l2",
+   "post": [
+    [
+     1.0,
+     0.8
+    ],
+    [
+     1.0,
+     1.2
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.5,
+     1.0
+    ]
+   ]
+  }
+ }
+]

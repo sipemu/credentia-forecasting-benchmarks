@@ -1,0 +1,178 @@
+{
+ "label": "v3, developed after v1's and v2's test results were known; all v3 choices on validation windows only",
+ "parts": {
+  "rest": {
+   "configs": [
+    "bitbrains_fast_storage/H/short",
+    "bitbrains_rnd/H/short",
+    "bizitobs_l2c/H/long",
+    "bizitobs_l2c/H/medium",
+    "bizitobs_l2c/H/short",
+    "car_parts/M/short",
+    "covid_deaths/D/short",
+    "electricity/D/short",
+    "electricity/H/long",
+    "electricity/H/medium",
+    "electricity/H/short",
+    "electricity/W/short",
+    "ett1/D/short",
+    "ett1/H/long",
+    "ett1/H/medium",
+    "ett1/H/short",
+    "ett1/W/short",
+    "ett2/D/short",
+    "ett2/H/long",
+    "ett2/H/medium",
+    "ett2/H/short",
+    "ett2/W/short",
+    "hierarchical_sales/D/short",
+    "hierarchical_sales/W/short",
+    "hospital/M/short",
+    "jena_weather/D/short",
+    "jena_weather/H/long",
+    "jena_weather/H/medium",
+    "jena_weather/H/short",
+    "kdd_cup_2018/D/short",
+    "kdd_cup_2018/H/long",
+    "kdd_cup_2018/H/medium",
+    "kdd_cup_2018/H/short",
+    "loop_seattle/D/short",
+    "loop_seattle/H/long",
+    "loop_seattle/H/medium",
+    "loop_seattle/H/short",
+    "m4_daily/D/short",
+    "m4_hourly/H/short",
+    "m4_monthly/M/short",
+    "m4_quarterly/Q/short",
+    "m4_weekly/W/short",
+    "m4_yearly/A/short",
+    "m_dense/D/short",
+    "m_dense/H/long",
+    "m_dense/H/medium",
+    "m_dense/H/short",
+    "restaurant/D/short",
+    "saugeen/D/short",
+    "saugeen/M/short",
+    "saugeen/W/short",
+    "solar/D/short",
+    "solar/H/long",
+    "solar/H/medium",
+    "solar/H/short",
+    "solar/W/short",
+    "sz_taxi/H/short",
+    "temperature_rain/D/short",
+    "us_births/D/short",
+    "us_births/M/short",
+    "us_births/W/short"
+   ],
+   "candidate": {
+    "name": "anofox_ml_v3",
+    "groups": [
+     "base",
+     "lags",
+     "roll",
+     "seas",
+     "trend",
+     "cal",
+     "tsf",
+     "x2",
+     "tsfa"
+    ],
+    "opt": {
+     "target": "snaive",
+     "objective": "l1",
+     "qobj": true,
+     "kappa_default": 1.1
+    }
+   },
+   "env": {
+    "ANOFOX_R_MAIN": "150000",
+    "ANOFOX_R_CAL": "50000"
+   }
+  },
+  "sub": {
+   "configs": [
+    "bitbrains_fast_storage/5T/long",
+    "bitbrains_fast_storage/5T/medium",
+    "bitbrains_fast_storage/5T/short",
+    "bitbrains_rnd/5T/long",
+    "bitbrains_rnd/5T/medium",
+    "bitbrains_rnd/5T/short",
+    "bizitobs_application/10S/long",
+    "bizitobs_application/10S/medium",
+    "bizitobs_application/10S/short",
+    "bizitobs_l2c/5T/long",
+    "bizitobs_l2c/5T/medium",
+    "bizitobs_l2c/5T/short",
+    "bizitobs_service/10S/long",
+    "bizitobs_service/10S/medium",
+    "bizitobs_service/10S/short",
+    "electricity/15T/long",
+    "electricity/15T/medium",
+    "electricity/15T/short",
+    "ett1/15T/long",
+    "ett1/15T/medium",
+    "ett1/15T/short",
+    "ett2/15T/long",
+    "ett2/15T/medium",
+    "ett2/15T/short",
+    "jena_weather/10T/long",
+    "jena_weather/10T/medium",
+    "jena_weather/10T/short",
+    "loop_seattle/5T/long",
+    "loop_seattle/5T/medium",
+    "loop_seattle/5T/short",
+    "solar/10T/long",
+    "solar/10T/medium",
+    "solar/10T/short",
+    "sz_taxi/15T/long",
+    "sz_taxi/15T/medium",
+    "sz_taxi/15T/short"
+   ],
+   "candidate": {
+    "name": "anofox_ml_v3",
+    "groups": [
+     "base",
+     "lags",
+     "roll",
+     "seas",
+     "trend",
+     "cal",
+     "tsf",
+     "x3"
+    ],
+    "opt": {
+     "params": {
+      "learning_rate": 0.05,
+      "num_leaves": 63,
+      "min_child_samples": 100,
+      "colsample_bytree": 0.6,
+      "reg_lambda": 1.0
+     },
+     "max_trees": 1000
+    }
+   },
+   "env": {
+    "ANOFOX_R_MAIN": "400000",
+    "ANOFOX_R_CAL": "100000"
+   }
+  }
+ },
+ "validation": {
+  "windows": "90 sampled validation windows per configuration (gift.py's split), 3 folds",
+  "aggregate CRPS / naive (MASE / naive)": {
+   "v3 frozen, all 97 (computed from the parts)": "0.661 (0.987)",
+   "rest 61": "0.6455 (0.813)",
+   "sub-hourly 36": "0.6883 (1.372)",
+   "round 1 level target, all 97": "0.710 (1.078)",
+   "round 1 snaive + L1, all 97": "0.704 (0.851)"
+  },
+  "not kept": {
+   "rows 400k+100k for rest": "0.6481 vs 0.6474",
+   "per-configuration weights vs the seasonal naive (rest)": "0.6689 left out vs 0.6731 model: <1%, and v2's per-configuration weights did not carry over to the test windows",
+   "blends": "worse",
+   "hp_small, hp_reg (rest)": "0.652, 0.656 vs 0.647"
+  }
+ },
+ "search": "rounds 1-5, decisions anofox-ml/gift-eval/v3_search_log.json (a winner must beat the incumbent in 2 of 3 folds)"
+}

@@ -14,13 +14,17 @@ import numpy as np
 import pandas as pd
 
 
-def per_window(path: str, key: str, bench: str = "fev") -> dict:
+def per_window(path: str, key: str, bench: str = "fev", configs=None) -> dict:
     """task -> (weights, array windows x weights of ratio to the naive). GIFT-Eval: CRPS on 3 folds
     of the 30 validation windows (gift_run.py) instead of single windows."""
     d = pd.read_csv(path)
     d = d[d["candidate"].astype(str).str.split("@").str[0] == key]
     out = {}
     if bench == "gift":
+        if "kappa" in d:  # v3: post variants with a width factor are not weights
+            d = d[d["kappa"].fillna(1.0) == 1.0]
+        if configs is not None:
+            d = d[d["config"].isin(configs)]
         for cfg, g in d.groupby("config"):
             num = np.array([json.loads(v) for v in g["CRPS_folds"]], dtype=float)
             den = np.array(json.loads(g["CRPS_snaive_folds"].iloc[0]), dtype=float)
@@ -75,8 +79,13 @@ if __name__ == "__main__":
     ap.add_argument("--write", default=None)
     ap.add_argument("--rule", default=None)
     ap.add_argument("--w-global", type=float, default=None)
+    ap.add_argument("--configs", default=None, help="JSON file and key (file.json:key) of the configurations to use")
     a = ap.parse_args()
-    pw = per_window(a.path, a.key, a.bench)
+    cf = None
+    if a.configs:
+        f, k = a.configs.split(":")
+        cf = json.load(open(f))[k]
+    pw = per_window(a.path, a.key, a.bench, cf)
     ws0 = next(iter(pw.values()))[0]
     for wg in ws0:
         print(f"global weight {wg}:", {k: tuple(round(x, 4) for x in v) for k, v in rules(pw, wg).items()})

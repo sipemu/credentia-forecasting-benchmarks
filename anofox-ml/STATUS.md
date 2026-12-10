@@ -20,3 +20,8 @@ validation windows only"). Iterations: `../ledger/iterations.md` "anofox_ml v2";
 All v2 stages done (branch `anofox-ml-v2`, not pushed): fev frozen 73df79f, test c0f807e;
 GIFT-Eval frozen a818847, test ae850e2; FETS frozen aa7548c, evaluation run; READMEs updated.
 Results: README "v2". Not committed: `*/runs/`, `../fets/results/scores_anofox_ml*.parquet`.
+
+## v3 (GIFT-Eval only): done
+
+Branch anofox-ml-v3 (not pushed): frozen 6a082d4 (`gift-eval/frozen_choices_v3.json`), one test
+run (two parts, `runs/test_v3`): 144 of 181, CRPS 0.598, MASE 1.028. README "v3".

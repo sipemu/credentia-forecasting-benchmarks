@@ -1,0 +1,336 @@
+[
+ {
+  "round": 3,
+  "part": "rest",
+  "table": [
+   {
+    "candidate": "r3_tsfa",
+    "CRPS": 0.6486,
+    "MASE": 0.8158,
+    "f0": 0.6458,
+    "f1": 0.6477,
+    "f2": 0.6894,
+    "configs": 61
+   },
+   {
+    "candidate": "r3_tsfa_x3",
+    "CRPS": 0.6519,
+    "MASE": 0.8187,
+    "f0": 0.6477,
+    "f1": 0.6507,
+    "f2": 0.6908,
+    "configs": 61
+   },
+   {
+    "candidate": "r3_ref",
+    "CRPS": 0.655,
+    "MASE": 0.8197,
+    "f0": 0.6464,
+    "f1": 0.6552,
+    "f2": 0.6996,
+    "configs": 61
+   },
+   {
+    "candidate": "r3_tsfa_x3_slim",
+    "CRPS": 0.6561,
+    "MASE": 0.8195,
+    "f0": 0.646,
+    "f1": 0.6567,
+    "f2": 0.6986,
+    "configs": 61
+   }
+  ],
+  "winner": "r3_tsfa"
+ },
+ {
+  "round": 3,
+  "part": "rest",
+  "table": [
+   {
+    "candidate": "r3_tsfa",
+    "CRPS": 0.6486,
+    "MASE": 0.8158,
+    "f0": 0.6458,
+    "f1": 0.6477,
+    "f2": 0.6894,
+    "configs": 61
+   },
+   {
+    "candidate": "r3_tsfa_x3",
+    "CRPS": 0.6519,
+    "MASE": 0.8187,
+    "f0": 0.6477,
+    "f1": 0.6507,
+    "f2": 0.6908,
+    "configs": 61
+   },
+   {
+    "candidate": "r3_ref",
+    "CRPS": 0.655,
+    "MASE": 0.8197,
+    "f0": 0.6464,
+    "f1": 0.6552,
+    "f2": 0.6996,
+    "configs": 61
+   },
+   {
+    "candidate": "r3_tsfa_x3_slim",
+    "CRPS": 0.6561,
+    "MASE": 0.8195,
+    "f0": 0.646,
+    "f1": 0.6567,
+    "f2": 0.6986,
+    "configs": 61
+   }
+  ],
+  "winner": "r3_tsfa"
+ },
+ {
+  "round": 4,
+  "part": "rest",
+  "table": [
+   {
+    "candidate": "r4_ref",
+    "CRPS": 0.6474,
+    "MASE": 0.8132,
+    "f0": 0.6454,
+    "f1": 0.6442,
+    "f2": 0.687,
+    "configs": 61
+   },
+   {
+    "candidate": "r4_hp_small",
+    "CRPS": 0.6524,
+    "MASE": 0.8161,
+    "f0": 0.6423,
+    "f1": 0.6545,
+    "f2": 0.6962,
+    "configs": 61
+   },
+   {
+    "candidate": "r4_hp_reg",
+    "CRPS": 0.6555,
+    "MASE": 0.816,
+    "f0": 0.6478,
+    "f1": 0.6608,
+    "f2": 0.6905,
+    "configs": 61
+   }
+  ],
+  "winner": "r4_ref"
+ },
+ {
+  "round": 5,
+  "part": "rest",
+  "table": [
+   {
+    "candidate": "r5_rows150k",
+    "CRPS": 0.6474,
+    "MASE": 0.8132,
+    "f0": 0.6454,
+    "f1": 0.6442,
+    "f2": 0.687,
+    "configs": 61
+   },
+   {
+    "candidate": "r5_rows400k",
+    "CRPS": 0.6481,
+    "MASE": 0.8145,
+    "f0": 0.6458,
+    "f1": 0.6472,
+    "f2": 0.6899,
+    "configs": 61
+   }
+  ],
+  "winner": "r5_rows150k",
+  "candidate": {
+   "name": "r4_ref",
+   "groups": [
+    "base",
+    "lags",
+    "roll",
+    "seas",
+    "trend",
+    "cal",
+    "tsf",
+    "x2",
+    "tsfa"
+   ],
+   "opt": {
+    "target": "snaive",
+    "objective": "l1",
+    "qobj": true,
+    "post": [
+     [
+      1.0,
+      0.8
+     ],
+     [
+      1.0,
+      0.9
+     ],
+     [
+      1.0,
+      1.1
+     ],
+     [
+      0.9,
+      1.0
+     ],
+     [
+      0.75,
+      1.0
+     ]
+    ]
+   },
+   "rows": [
+    150000,
+    50000
+   ],
+   "from": "v3r4/r4_ref"
+  }
+ },
+ {
+  "round": 3,
+  "part": "sub",
+  "table": [
+   {
+    "candidate": "r3_nox2",
+    "CRPS": 0.6883,
+    "MASE": 1.3993,
+    "f0": 0.7089,
+    "f1": 0.686,
+    "f2": 0.676,
+    "configs": 36
+   },
+   {
+    "candidate": "r3_ref",
+    "CRPS": 0.6883,
+    "MASE": 1.404,
+    "f0": 0.6918,
+    "f1": 0.6965,
+    "f2": 0.68,
+    "configs": 36
+   },
+   {
+    "candidate": "r3_slim",
+    "CRPS": 0.702,
+    "MASE": 1.4371,
+    "f0": 0.7149,
+    "f1": 0.6953,
+    "f2": 0.6908,
+    "configs": 36
+   }
+  ],
+  "winner": "r3_nox2"
+ },
+ {
+  "round": 4,
+  "part": "sub",
+  "table": [
+   {
+    "candidate": "r4_hp_reg",
+    "CRPS": 0.6885,
+    "MASE": 1.3652,
+    "f0": 0.7032,
+    "f1": 0.7048,
+    "f2": 0.6674,
+    "configs": 36
+   },
+   {
+    "candidate": "r4_ref",
+    "CRPS": 0.6912,
+    "MASE": 1.4009,
+    "f0": 0.7098,
+    "f1": 0.6943,
+    "f2": 0.6768,
+    "configs": 36
+   },
+   {
+    "candidate": "r4_hp_small",
+    "CRPS": 0.6966,
+    "MASE": 1.3845,
+    "f0": 0.7042,
+    "f1": 0.7172,
+    "f2": 0.6768,
+    "configs": 36
+   }
+  ],
+  "winner": "r4_hp_reg"
+ },
+ {
+  "round": 5,
+  "part": "sub",
+  "table": [
+   {
+    "candidate": "r5_rows400k",
+    "CRPS": 0.6883,
+    "MASE": 1.3723,
+    "f0": 0.7016,
+    "f1": 0.6982,
+    "f2": 0.6684,
+    "configs": 36
+   },
+   {
+    "candidate": "r5_rows150k",
+    "CRPS": 0.6885,
+    "MASE": 1.3652,
+    "f0": 0.7032,
+    "f1": 0.7048,
+    "f2": 0.6674,
+    "configs": 36
+   }
+  ],
+  "winner": "r5_rows400k",
+  "candidate": {
+   "name": "r4_hp_reg",
+   "groups": [
+    "base",
+    "lags",
+    "roll",
+    "seas",
+    "trend",
+    "cal",
+    "tsf",
+    "x3"
+   ],
+   "opt": {
+    "post": [
+     [
+      1.0,
+      0.8
+     ],
+     [
+      1.0,
+      0.9
+     ],
+     [
+      1.0,
+      1.1
+     ],
+     [
+      0.9,
+      1.0
+     ],
+     [
+      0.75,
+      1.0
+     ]
+    ],
+    "params": {
+     "learning_rate": 0.05,
+     "num_leaves": 63,
+     "min_child_samples": 100,
+     "colsample_bytree": 0.6,
+     "reg_lambda": 1.0
+    },
+    "max_trees": 1000
+   },
+   "rows": [
+    400000,
+    100000
+   ],
+   "from": "v3r5/r5_rows400k"
+  }
+ }
+]

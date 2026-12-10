@@ -54,7 +54,7 @@ CREATE OR REPLACE TEMP TABLE rows AS
 -- names (ts_features_agg computes all 116 whatever it is asked; the template kept all 116, here the 18
 -- are kept because anofox_ml's tree time grows with the number of features)
 CREATE OR REPLACE TEMP TABLE tsf AS
-  SELECT uid, t, [f.variation_coefficient, f.skewness, f.kurtosis, f.linear_trend_slope, f.linear_trend_r_squared,
+  SELECT uid, t, f, [f.variation_coefficient, f.skewness, f.kurtosis, f.linear_trend_slope, f.linear_trend_r_squared,
     f.autocorrelation_lag1, f.autocorrelation_lag2, f.autocorrelation_lag3, f.partial_autocorrelation_lag1,
     f.binned_entropy, f.permutation_entropy, f.lempel_ziv_complexity, f.number_peaks, f.longest_strike_below_mean,
     f.ratio_beyond_r_sigma_2, f.spectral_centroid, f.mean_change, f.percentage_above_mean]::DOUBLE[] g_tsf
@@ -63,6 +63,11 @@ CREATE OR REPLACE TEMP TABLE tsf AS
     FROM (SELECT uid, t, s FROM o WHERE {use_tsf}) og
     JOIN hist hh ON hh.uid = og.uid AND hh.t BETWEEN og.t - {W_ts} + 1 AND og.t AND hh.y IS NOT NULL
     GROUP BY og.uid, og.t);
+
+-- v3: all 116 ts_features (group tsfa)
+CREATE OR REPLACE TEMP TABLE tsfa AS
+  SELECT uid, t, list_value(*COLUMNS(* EXCLUDE (uid, t))) g_tsfa
+  FROM (SELECT uid, t, COLUMNS(* EXCLUDE (uid, t))::DOUBLE FROM (SELECT uid, t, unnest(f, recursive := true) FROM tsf));
 
 CREATE OR REPLACE TEMP TABLE {out} AS
   SELECT r.uid, r.t, r.h, r.c, r.is_cal, r.t + r.h <= r.c - {H} is_inner, o.s,
@@ -89,11 +94,19 @@ CREATE OR REPLACE TEMP TABLE {out} AS
     coalesce(o.y0, o.r3, o.rm, 0) / o.s b_last,
     coalesce(o.y0 + r.h * (o.y0 - o.lags[{K}]) / {K}, o.y0, o.r3, o.rm, 0) / o.s b_drift,
     [(o.y0 - o.lags[1]) / o.s, (o.rm - o.rprev) / o.s, o.q10m / o.s, o.q90m / o.s, {fourier}]::DOUBLE[] g_x2,
-    [{covd}]::DOUBLE[] g_covd
+    [{covd}]::DOUBLE[] g_covd,
+    -- v3: the last value against the w_long trend line, level shifts (w_mid against w_long, the
+    -- last 3 against w_mid), the coefficient of variation over w_mid, and the panel's seasonal
+    -- profile at the target's phase (training history only: mean of y / the series' mean |y|)
+    [(o.y0 - (o.rl + o.sll * {w_long1} / 2.0)) / o.s, (o.rm - o.rl) / o.s, (o.r3 - o.rm) / o.s,
+     o.sdm / nullif(abs(o.rm), 0), pf.v]::DOUBLE[] g_x3,
+    coalesce(fa.g_tsfa, list_transform(range({n_tsfa}), i -> NULL::DOUBLE)) g_tsfa
   FROM rows r JOIN o ON o.uid = r.uid AND o.t = r.t
   JOIN panel yt ON yt.uid = r.uid AND yt.t = r.t + r.h
   {seasonal_joins}
   LEFT JOIN tsf f ON f.uid = r.uid AND f.t = r.t
+  LEFT JOIN tsfa fa ON fa.uid = r.uid AND fa.t = r.t
+  LEFT JOIN prof pf ON pf.ph = {phase}
   WHERE '{mode}' = 'fc' OR yt.y IS NOT NULL;
 
 -- leakage guards
