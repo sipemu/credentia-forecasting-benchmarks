@@ -419,3 +419,11 @@ better in 2 folds); round 4 100 per leaf / 60% features / L2 1 0.6885 vs 0.691 (
 **GIFT-Eval v3 frozen** (`anofox-ml/gift-eval/frozen_choices_v3.json`): two parts with their
 own candidate and rows; validation CRPS / naive over all 97 configurations 0.661, MASE / naive
 0.987 (90 windows; v2's frozen model 0.696 / 0.999 on its 30 windows).
+
+### GIFT-Eval v3 test run (single shot, v3-test, two parts)
+
+The frozen v3 on the 371,330 test windows, once, as two runs with their own training rows (61
+configurations, then the 36 sub-hourly ones); no failure, no naive fill. 1.1 hours wall, 9.9
+CPU-hours. Position 144 of 181 by mean CRPS rank (credentia 146th in the same table, v1 152nd,
+v2 160th), MASE 1.028, CRPS 0.598 relative to the seasonal naive. Development total: 124.7
+CPU-hours, 12.4 hours wall. `anofox-ml/gift-eval/test_scores_v3.csv`, `leaderboard_v3.csv`.

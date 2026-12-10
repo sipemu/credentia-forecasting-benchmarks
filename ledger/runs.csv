@@ -80,3 +80,5 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-10T11:01:41Z,gift-eval,v3-3,"anofox_ml v3 GIFT r3 (sub): r3_ref, r3_nox2, r3_slim",validation,999.2,8375.0,453.5,0
 2026-12-10T11:18:20Z,gift-eval,v3-4,"anofox_ml v3 GIFT r4 (sub): r4_ref, r4_hp_small, r4_hp_reg",validation,1042.5,8897.5,515.9,0
 2026-12-10T11:35:42Z,gift-eval,v3-5,anofox_ml v3 GIFT r5 (sub): r5_rows400k,validation,425.3,3708.9,235.6,0
+2026-12-10T11:48:26Z,gift-eval,v3-test,"anofox_ml v3 GIFT-Eval test run, part 1 of 2 (61 configurations, not sub-hourly)",test,2482.2,24350.8,1108.5,0
+2026-12-10T12:29:48Z,gift-eval,v3-test,"anofox_ml v3 GIFT-Eval test run, part 2 of 2 (36 sub-hourly configurations)",test,1332.9,9647.6,513.6,0

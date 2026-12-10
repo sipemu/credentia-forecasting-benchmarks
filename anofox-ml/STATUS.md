@@ -21,15 +21,7 @@ All v2 stages done (branch `anofox-ml-v2`, not pushed): fev frozen 73df79f, test
 GIFT-Eval frozen a818847, test ae850e2; FETS frozen aa7548c, evaluation run; READMEs updated.
 Results: README "v2". Not committed: `*/runs/`, `../fets/results/scores_anofox_ml*.parquet`.
 
-## v3 (GIFT-Eval only; running) - branch anofox-ml-v3
+## v3 (GIFT-Eval only): done
 
-90 validation windows per configuration, 3 folds; aggregate `scripts/gift_v3_eval.py`.
-Done: round 1 targets/objectives (`runs/v3r1`), round 2 features + direct quantiles (`runs/v3r2`;
-config split `gift-eval/v3_config_groups.json`: sub-hourly vs rest). Running: rounds 3-5 as one
-chain `scripts/gift_v3_search.py` (done marker `gift-eval/v3_search.done`, decisions
-`gift-eval/v3_search_log.json`). Then: calibration/blend choice from the post variants
-(width factor, weight vs naive) per part, per-configuration weights (`select_mix.py gift`),
-freeze `gift-eval/frozen_choices_v3.json` (rows 400k+100k if round 5 supports it), commit,
-one test run, README.
-Label: "v3, developed after v1's and v2's test results were known; all v3 choices on validation
-windows only".
+Branch anofox-ml-v3 (not pushed): frozen 6a082d4 (`gift-eval/frozen_choices_v3.json`), one test
+run (two parts, `runs/test_v3`): 144 of 181, CRPS 0.598, MASE 1.028. README "v3".
