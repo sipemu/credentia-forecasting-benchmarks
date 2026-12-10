@@ -390,3 +390,13 @@ sub-hourly (36 configurations) level 0.694 vs snaive L1 0.729 (better in all fol
 snaive L1 0.601 vs level 0.626; hourly (31) snaive Huber 0.680 / L1 0.681 vs level 0.703;
 weekly-monthly (13) snaive L1 0.840 vs level 0.908; quarterly-yearly (2) snaive Huber 0.631.
 Next rounds: level target for the sub-hourly group, snaive target + L1 for the rest.
+
+### v3-2: round 2, features and direct quantiles (11 candidates per part)
+
+Not sub-hourly (61 configurations, snaive target + L1; reference 0.689): direct quantile models
+for 0.1 / 0.9 instead of the conformal band 0.654 (better in all folds), all 116 ts_features
+0.682, without roll 0.685, without x2 0.686, + x3 0.687, without tsf 0.687; without cal 0.713,
+without seas 0.761. Sub-hourly (36, level target; reference 0.692): + x3 0.684 (all folds),
+without x2 0.687, without roll 0.691; direct quantiles 0.699 and all ts_features 0.702 worse.
+Rounds 3-5 run as one chain (`anofox-ml/scripts/gift_v3_search.py`, decisions in
+`anofox-ml/gift-eval/v3_search_log.json`): a winner must beat the incumbent in 2 of 3 folds.

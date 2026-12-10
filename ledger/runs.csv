@@ -70,3 +70,5 @@ start_utc,benchmark,iteration,what,split,wall_s,cpu_user_s,cpu_sys_s,exit
 2026-12-09T19:21:08Z,gift-eval,v3-1,"anofox_ml v3 GIFT round 1 (150k+50k rows for search speed): targets and objectives (7 candidates), 90 validation windows, post variants",validation,10726.3,86496.8,4290.6,0
 2026-12-09T23:27:42Z,gift-eval,v3-0,"anofox_ml v3 smoke: x3, all ts_features, direct quantiles (3 configurations)",validation,28.4,56.0,4.4,0
 2026-12-09T23:28:19Z,gift-eval,v3-0,"anofox_ml v3 smoke: x3, all ts_features, direct quantiles (3 configurations)",validation,509.4,2484.4,145.7,0
+2026-12-09T23:37:06Z,gift-eval,v3-2,"anofox_ml v3 GIFT round 2 (not sub-hourly, snaive target + L1): x3, all ts_features, direct quantiles, each group dropped (11 candidates)",validation,8330.0,83376.0,4400.2,0
+2026-12-10T01:55:56Z,gift-eval,v3-2,"anofox_ml v3 GIFT round 2 (sub-hourly, level target): x3, all ts_features, direct quantiles, each group dropped (11 candidates)",validation,2574.7,28249.6,1581.4,0
