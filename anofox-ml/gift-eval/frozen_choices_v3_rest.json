@@ -1,0 +1,22 @@
+{
+ "candidate": {
+  "name": "anofox_ml_v3",
+  "groups": [
+   "base",
+   "lags",
+   "roll",
+   "seas",
+   "trend",
+   "cal",
+   "tsf",
+   "x2",
+   "tsfa"
+  ],
+  "opt": {
+   "target": "snaive",
+   "objective": "l1",
+   "qobj": true,
+   "kappa_default": 1.1
+  }
+ }
+}

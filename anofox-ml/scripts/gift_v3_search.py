@@ -28,7 +28,6 @@ LOG = GD / "v3_search_log.json"
 POST = [[1.0, 0.8], [1.0, 0.9], [1.0, 1.1], [0.9, 1.0], [0.75, 1.0]]
 G = ["base", "lags", "roll", "seas", "trend", "cal", "tsf", "x2"]
 HP = {"hp_small": {"learning_rate": 0.03, "num_leaves": 31, "min_child_samples": 50, "colsample_bytree": 0.8},
-      "hp_big": {"learning_rate": 0.05, "num_leaves": 127, "min_child_samples": 20},
       "hp_reg": {"learning_rate": 0.05, "num_leaves": 63, "min_child_samples": 100, "colsample_bytree": 0.6,
                  "reg_lambda": 1.0}}
 
